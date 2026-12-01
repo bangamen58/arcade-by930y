@@ -4,6 +4,8 @@
 // 암호를 바꾸려면:  python tools/gate.py 새암호   (아래 KEY 줄을 그 스크립트가 고쳐 쓴다)
 (function () {
   var KEY = {salt:"f1313b40fae20326",hash:"81b70161186a5cbd38296108950fcf59f18167bc5fabfcf47d1616f7b2dcc941"};
+  // 가족 열쇠: 등수판·같이 하는 방이 저장소에서 쓰는 자리 이름(net.js). 암호가 바뀌면 같이 바뀐다.
+  window.MINI_ARCADE_FAM = KEY.hash ? KEY.hash.slice(0, 20) : 'open';
   var STORE = 'mini-arcade:gate';
   var on = location.protocol === 'https:' || /[?&]gate=1/.test(location.search);
   if (!on || !KEY.hash) return;

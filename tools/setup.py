@@ -182,6 +182,7 @@ def launcher():
 <header>
   <h1>🕹️ 미니 오락실</h1>
   <p>하고 싶은 게임을 골라요</p>
+  <nav id="top" hidden><button type="button" id="me"></button><a href="rank.html" id="rank">🏆 등수판</a></nav>
 </header>
 <main>
 %s<section class="sec-mini">
@@ -192,12 +193,23 @@ def launcher():
 </section>
 </main>
 <footer><a href="credits.html">만든 사람들 · 라이선스</a></footer>
+<script src="shared/rank.js?v=%s"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+// 이름 단추와 등수판: 같이 쓰는 저장소가 있을 때만 보인다. 들어올 때마다 이 기기의 기록을 올린다.
+(function () {
+  if (!window.Net || !Net.ok) return;
+  var me = document.getElementById('me');
+  function label() { var m = Net.me(); me.textContent = m.name ? m.emoji + ' ' + m.name : '👤 이름 정하기'; }
+  me.addEventListener('click', function () { Rank.askName(label); });
+  document.getElementById('top').hidden = false;
+  label();
+  Rank.sync();
+})();
 </script>
 </body>
 </html>
-""" % (V, big_html, "\n".join(cards)))
+""" % (V, big_html, "\n".join(cards), V))
     write(os.path.join(ROOT, "manifest.webmanifest"), json.dumps({
         "name": "미니 오락실", "short_name": "미니 오락실", "start_url": "./index.html", "scope": "./",
         "display": "standalone", "background_color": "#ffd6e8", "theme_color": "#ffd6e8",
@@ -227,8 +239,10 @@ def icons():
 
 
 def add_gate():
-    """모든 화면의 <head> 맨 앞에 검색 차단 표시와 가족 암호 화면(shared/gate.js)을 끼운다. 다시 돌려도 한 번만 들어간다."""
-    pages = [(os.path.join(ROOT, "index.html"), "shared/"), (os.path.join(ROOT, "credits.html"), "shared/")]
+    """모든 화면의 <head> 맨 앞에 검색 차단 표시, 가족 암호 화면(shared/gate.js), 같이 쓰는 저장소 도구(shared/net.js)를 끼운다.
+    다시 돌려도 한 번만 들어간다."""
+    pages = [(os.path.join(ROOT, "index.html"), "shared/"), (os.path.join(ROOT, "credits.html"), "shared/"),
+             (os.path.join(ROOT, "rank.html"), "shared/")]
     for gid in sorted(os.listdir(GAMES)):
         p = os.path.join(GAMES, gid, "index.html")
         if os.path.isfile(p):
@@ -237,7 +251,7 @@ def add_gate():
     for p, rel in pages:
         t = read(p)
         t = re.sub(r'\n?<!--gate-->.*?<!--/gate-->', '', t, flags=re.S)
-        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><!--/gate-->' % (rel, V)
+        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><script src="%snet-config.js?v=%s"></script><script src="%snet.js?v=%s"></script><!--/gate-->' % (rel, V, rel, V, rel, V)
         t, k = re.subn(r'(<head[^>]*>)', lambda m: m.group(1) + tag, t, count=1)
         if k != 1:
             print("[FAIL] no <head> in", os.path.relpath(p, ROOT).encode("ascii", "replace").decode()); sys.exit(1)

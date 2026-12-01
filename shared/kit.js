@@ -37,6 +37,8 @@
         try { localStorage.setItem(k, JSON.stringify(value)); } catch (e) {}
       }
     }
+    // 가족 등수판에도 올린다(이름을 정했고 저장소가 있을 때만, net.js).
+    if (typeof value === 'number' && old !== null && window.Net && Net.score) Net.score(key, old, !!lower);
     return old;
   };
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="shared/gate.js?v=2612011416"></script><script src="shared/net-config.js?v=2612011416"></script><script src="shared/net.js?v=2612011416"></script><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd6e8">
+<title>가족 등수판</title>
+<link rel="stylesheet" href="shared/home.css">
+</head>
+<body class="scroll">
+<header>
+  <h1>🏆 가족 등수판</h1>
+  <p><a href="index.html">← 게임 고르기로</a> · <button type="button" id="me" class="link"></button></p>
+</header>
+<div class="ranks" id="ranks"></div>
+<script src="shared/rank.js"></script>
+<script>
+(function () {
+  var box = document.getElementById('ranks'), meBtn = document.getElementById('me'), watch = null;
+  function label() { var m = Net.me(); meBtn.textContent = m.name ? m.emoji + ' ' + m.name + ' (이름 바꾸기)' : '👤 내 이름 정하기'; }
+  if (!window.Net || !Net.ok) {
+    box.innerHTML = '<section class="rk"><p>등수판은 아직 준비 중이에요.</p></section>';
+    meBtn.style.display = 'none';
+    return;
+  }
+  function show() { if (watch) watch.close(); watch = Rank.board(box); }
+  meBtn.addEventListener('click', function () { Rank.askName(function () { label(); show(); }); });
+  label();
+  Rank.sync();
+  show();
+})();
+</script>
+</body>
+</html>
