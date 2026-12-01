@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612011335"></script><!--/gate-->
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612011353"></script><script src="../../shared/net-config.js?v=2612011353"></script><script src="../../shared/net.js?v=2612011353"></script><!--/gate-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>동물 대전</title>
@@ -27,12 +27,73 @@
       <div id="modes" class="row2"></div>
       <div class="lab">맵</div>
       <div id="maps" class="row4"></div>
+      <button id="mpb" class="opt mpb" type="button"><b>👫 친구와 같이 하기</b><small id="mpbText"></small></button>
       <div class="gorow">
         <button id="helpb" class="ib" type="button" aria-label="조작법">❓</button>
         <button id="snd" class="ib" type="button" aria-label="소리">🔊</button>
         <button id="go" class="go" type="button">시작!</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="mp" class="scr hide">
+  <div class="bar">
+    <h1>👫 친구와 같이</h1>
+    <span class="chip" id="mpLink"></span>
+  </div>
+  <div id="mpEntry" class="cols">
+    <div class="colA">
+      <button id="mpCreate" class="go big" type="button">🚪 방 만들기</button>
+      <div class="lab ctr">친구가 알려 준 방 번호를 눌러요</div>
+      <div id="mpCode" class="code"><i></i><i></i><i></i><i></i></div>
+      <div id="mpErr" class="mperr"></div>
+    </div>
+    <div class="colB">
+      <div id="mpPad" class="pad"></div>
+      <button id="mpBack" class="opt sm" type="button"><b>돌아가기</b></button>
+    </div>
+  </div>
+  <div id="mpRoom" class="cols hide">
+    <div class="colA">
+      <div class="roomno">방 번호 <b id="mpNo"></b></div>
+      <div id="mpWho" class="row2"></div>
+      <div class="lab">내 캐릭터</div>
+      <div id="mpChars" class="chars"></div>
+    </div>
+    <div class="colB">
+      <div class="lab" id="mpHint"></div>
+      <div id="mpModes" class="row3"></div>
+      <div id="mpMaps" class="row4"></div>
+      <div class="gorow">
+        <button id="mpLeave" class="ib" type="button" aria-label="방 나가기">🚪</button>
+        <button id="mpGo" class="go" type="button"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="netpill" class="netpill hide"></div>
+<div id="mptoast" class="mptoast hide"></div>
+
+<div id="mpres" class="ov hide">
+  <div class="card">
+    <div class="em" id="mEmoji"></div>
+    <h2 id="mTitle"></h2>
+    <div id="mRows" class="mrows"></div>
+    <div class="rw"><span>🪙 <b id="mCo"></b></span></div>
+    <div class="btns">
+      <button id="mQuit" type="button">그만하기</button>
+      <button id="mAgain" class="main" type="button">한 판 더!</button>
+    </div>
+  </div>
+</div>
+
+<div id="mpmsg" class="ov hide">
+  <div class="card">
+    <div class="em">📡</div>
+    <p id="mpmsgText"></p>
+    <div class="btns"><button id="mpmsgOk" class="main" type="button">알았어요</button></div>
   </div>
 </div>
 
@@ -67,6 +128,8 @@
 <script src="ai.js"></script>
 <script src="render.js"></script>
 <script src="input.js"></script>
+<script src="link.js"></script>
+<script src="mp.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

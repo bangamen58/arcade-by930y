@@ -31,7 +31,7 @@
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
 
-  function sound(e) {
+  function sound(e, W) {
     var me = W.player;
     var near = !me || Math.hypot(e.x - me.x, e.y - me.y) < 520;
     if (e.k === 'shoot') { if (e.who === me) beep(520, 0.08, 'square', 0.035, 240); }
@@ -102,6 +102,9 @@
       b.addEventListener('click', function () { S.map = i - 1; A.storeSave(); beep(600, 0.05, 'triangle'); drawMenu(); });
       mp.appendChild(b);
     });
+    var mpOk = !!(window.Net && Net.ok && A.MP);
+    $('mpb').classList.toggle('off', !mpOk);
+    $('mpbText').textContent = mpOk ? '방을 만들거나 방 번호로 들어가요' : '아직 준비 중이에요';
     var sel = A.charById(S.char);
     $('go').textContent = sel.emoji + ' ' + sel.name + ' 출발!';
   }
@@ -153,6 +156,7 @@
     requestAnimationFrame(frame);
     var dt = Math.min(0.1, (t - last) / 1000 || 0);
     last = t;
+    if (A.MP && A.MP.active) { A.MP.frame(t, dt); return; }
     if (!W) return;
     var inp = I.read(R.pscreen);
     if (W.state !== 'over') {
@@ -161,7 +165,7 @@
       while (acc >= 1 / 60 && n < 6) { A.step(W, 1 / 60, inp); inp.fire = null; inp.sup = null; acc -= 1 / 60; n++; }
       if (n === 6) acc = 0;
     }
-    for (var i = 0; i < W.events.length; i++) { R.onEvent(W.events[i], W); sound(W.events[i]); }
+    for (var i = 0; i < W.events.length; i++) { R.onEvent(W.events[i], W); sound(W.events[i], W); }
     W.events.length = 0;
     if (W.state === 'count') {
       var c = Math.ceil(W.countT - 0.3);
@@ -179,6 +183,8 @@
   $('snd').addEventListener('click', function () { S.sound = !S.sound; A.storeSave(); drawMenu(); beep(660, 0.08, 'triangle'); });
   $('helpb').addEventListener('click', function () { $('help').classList.remove('hide'); });
   $('helpx').addEventListener('click', function () { $('help').classList.add('hide'); });
+  $('mpb').addEventListener('click', function () { if (window.Net && Net.ok && A.MP) { unlock(); A.MP.open(); } else beep(130, 0.08, 'square', 0.04); });
+  A.UI = { beep: beep, tune: tune, sound: sound, showMenu: showMenu, unlock: unlock };
   showMenu();
   requestAnimationFrame(frame);
 })();

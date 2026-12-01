@@ -81,6 +81,12 @@
     var botLv = function () { return Math.max(1, Math.min(A.MAX_LEVEL, 1 + Math.floor(W.diff * 5 + Math.random() * 1.5))); };
     var botCh = function () { return A.CHARS[Math.floor(Math.random() * A.CHARS.length)]; };
     var pch = o.char || A.CHARS[0], k, f;
+    // 둘이 할 때 친구 캐릭터: 친구 기기에서 온 조작(f.inp)으로 움직인다. 연결이 끊기면 remote 를 꺼서 컴퓨터가 이어받는다.
+    var mkGuest = function (pos, team) {
+      var g = mk(W, o.mp.char, o.mp.level, team, pos, o.mp.name, false);
+      g.remote = true; g.inp = { mx: 0, my: 0, fire: null, sup: null };
+      return g;
+    };
     if (o.mode === 'survival') {
       var slots = [];
       for (k = 0; k < 10; k++) slots.push(k);
@@ -90,6 +96,7 @@
         var a = rot + slots[k] / 10 * Math.PI * 2;
         var pos = nearestOpen(W, Math.floor(map.w / 2 + Math.cos(a) * map.w * 0.4), Math.floor(map.h / 2 + Math.sin(a) * map.h * 0.4));
         if (k === 0 && !o.noPlayer) W.player = mk(W, pch, o.level || 1, 0, pos, '나', true);
+        else if (k === 1 && o.mp) W.guest = mkGuest(pos, 1);
         else mk(W, botCh(), botLv(), k, pos, names[k], false);
       }
     } else {
@@ -98,9 +105,11 @@
         var team = k < 3 ? 0 : 1, b = W.bases[team];
         var p2 = nearestOpen(W, Math.floor(b.x / T + ((k % 3) - 1) * 2), Math.floor(b.y / T));
         if (k === 0 && !o.noPlayer) W.player = mk(W, pch, o.level || 1, 0, p2, '나', true);
+        else if (o.mp && k === (o.mp.same ? 1 : 3)) W.guest = mkGuest(p2, team);
         else mk(W, botCh(), botLv(), team, p2, names[k], false);
       }
     }
+    if (W.guest) W.humans = [W.player, W.guest];
     return W;
   };
 
@@ -268,13 +277,15 @@
     if (f.ammo < 3) f.ammo = Math.min(3, f.ammo + dt / f.ch.reload);
 
     // 뜻(이동·발사·필살기)을 받는다
-    if (f.isPlayer) {
+    if (f.remote) inp = f.inp;
+    if (f.isPlayer || f.remote) {
       f.mx = inp.mx; f.my = inp.my;
       if (inp.fire) tryFire(W, f, inp.fire.auto ? A.autoAim(W, f).ang : inp.fire.ang);
       if (inp.sup && f.sup >= 1) {
         if (inp.sup.auto) { var aa = A.autoAim(W, f); doSuper(W, f, aa.ang, aa.none ? null : aa); }
         else doSuper(W, f, inp.sup.ang, null);
-      } else if (inp.sup) ev(W, 'empty', f.x, f.y);
+      } else if (inp.sup && f.isPlayer) ev(W, 'empty', f.x, f.y);
+      if (f.remote) { inp.fire = null; inp.sup = null; }
     } else {
       A.botThink(W, f, dt);
       if (f.wantFire !== null) tryFire(W, f, f.wantFire);
@@ -409,7 +420,9 @@
       var p = Math.max(0, Math.min(1, (W.t - FOG_START) / (FOG_END - FOG_START)));
       W.fogR = W.fogR0 * (1 - p);
       var n = aliveCount(W);
-      if (W.player && !W.player.alive) finish(W, { rank: W.player.rank, win: false });
+      var out = W.player && !W.player.alive;
+      if (out && W.humans && W.humans[1].alive && n > 1) out = false; // 둘이 할 때는 친구가 남아 있으면 계속
+      if (out) finish(W, { rank: W.player.rank, win: false });
       else if (n <= 1) {
         var w = null;
         for (i = 0; i < W.fighters.length; i++) { f = W.fighters[i]; if (f.alive || f.rank === 1) w = f; }
@@ -463,4 +476,5 @@
     if (W.ending >= 0) { W.ending -= dt; if (W.ending <= 0) W.state = 'over'; }
   };
   A.aliveCount = aliveCount;
+  A.moveF = moveF;
 })();

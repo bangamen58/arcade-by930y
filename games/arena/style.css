@@ -87,3 +87,51 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   .help p { font-size: 12.5px; line-height: 1.3; }
   .btns button { min-height: 44px; }
 }
+
+/* ---- 친구와 같이 ---- */
+.mpb { min-height: 46px; }
+.mpb.off { opacity: .5; }
+.opt:disabled { cursor: default; opacity: .55; }
+.opt.on:disabled { opacity: 1; }
+.ch:disabled { cursor: default; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lab.ctr { text-align: center; margin: 2px 0 0; }
+.go.big { flex: none; height: 58px; font-size: 20px; }
+.go.wait { background: rgba(255, 255, 255, .28); color: #fff; box-shadow: none; }
+.go:disabled { cursor: default; }
+.code { display: flex; justify-content: center; gap: 8px; }
+.code i { width: 50px; height: 56px; border-radius: 12px; background: rgba(255, 255, 255, .25); font: 900 30px/56px system-ui, sans-serif; font-style: normal; text-align: center; }
+.code i.f { background: #fff; color: #33294d; }
+.mperr { min-height: 20px; text-align: center; font-size: 14px; font-weight: 800; color: #fff3b0; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pad button { height: 50px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: #33294d; font-size: 22px; font-weight: 900; }
+.pad button.none { visibility: hidden; }
+.roomno { text-align: center; font-size: 16px; font-weight: 800; }
+.roomno b { font-size: 30px; font-weight: 900; letter-spacing: 4px; margin-left: 6px; color: #ffd23f; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.who { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 58px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .95); color: #33294d; }
+.who.me { box-shadow: 0 0 0 3px #ffd23f; }
+.who.wait { background: rgba(255, 255, 255, .3); color: #fff; }
+.who .e { font-size: 32px; line-height: 1; }
+.who div { display: flex; flex-direction: column; min-width: 0; }
+.who b { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { font-size: 12px; font-weight: 700; opacity: .8; white-space: nowrap; }
+.netpill { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 5; pointer-events: none;
+  padding: 3px 10px; border-radius: 12px; background: rgba(30, 20, 50, .6); color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.mptoast { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; pointer-events: none; max-width: 90%; box-sizing: border-box;
+  padding: 8px 14px; border-radius: 14px; background: rgba(255, 120, 60, .95); color: #fff; font-size: 14px; font-weight: 900; text-align: center; }
+.mrows { display: flex; flex-direction: column; gap: 6px; }
+.mrow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f1edf9; text-align: left; }
+.mrow.me { box-shadow: inset 0 0 0 2px #ffd23f; }
+.mrow .e { font-size: 24px; line-height: 1; }
+.mrow b { flex: 1; min-width: 0; font-size: 14px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow .sc { font-size: 13px; font-weight: 800; color: #5d5279; white-space: nowrap; }
+@media (max-height: 400px) {
+  .mpb { min-height: 44px; }
+  .pad button { height: 44px; }
+  .code i { height: 46px; line-height: 46px; width: 46px; font-size: 26px; }
+  .go.big { height: 48px; }
+  .who { min-height: 50px; }
+  .roomno b { font-size: 24px; }
+  .mrow { padding: 5px 10px; }
+}
+.chip:empty { display: none; }

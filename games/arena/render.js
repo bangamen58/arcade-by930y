@@ -211,6 +211,8 @@
     var m = W.map, me = W.player, i, x, y;
     var focus = me || W.fighters[0];
     for (i = 0; !me && i < W.fighters.length; i++) if (W.fighters[i].alive) { focus = W.fighters[i]; break; }
+    if (me && !me.alive && W.humans && W.mode === 'survival') // 내가 탈락하면 친구를 따라가며 본다
+      for (i = 0; i < W.humans.length; i++) if (W.humans[i].alive) focus = W.humans[i];
     var k = Math.min(1, dt * 8);
     cam.x += (focus.x - cam.x) * k; cam.y += (focus.y - cam.y) * k;
     var hw = VW / 2 / scale, hh = VH / 2 / scale, mw = m.w * T, mh = m.h * T;
@@ -256,7 +258,7 @@
       if (hp < 1) { ctx.fillStyle = 'rgba(30,20,50,.7)'; ctx.fillRect(x + 6, y - 12, T - 12, 5); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 6, y - 12, (T - 12) * hp, 5); }
     }
     if (W.bases) for (i = 0; i < 2; i++) { // 팀 자리
-      ctx.strokeStyle = i === 0 ? 'rgba(47,155,255,.6)' : 'rgba(255,90,90,.6)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = i === (me ? me.team : 0) ? 'rgba(47,155,255,.6)' : 'rgba(255,90,90,.6)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.arc(W.bases[i].x, W.bases[i].y, 2.6 * T, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
     }
 
@@ -304,15 +306,16 @@
 
   function drawHud(W, inp, now) {
     var me = W.player, sf = R.safe, top = 8 + sf.t, i;
+    var mt = me && W.mode === 'gem' ? me.team : 0; // 내 팀(보석 모으기)
     // 위 가운데 안내
     if (W.mode === 'survival') {
       pill('🐾 남은 동물 ' + A.aliveCount(W) + (me ? '   ⭐ ' + me.kills : ''), VW / 2, top + 16, 14);
     } else {
       var tl = Math.ceil(W.timeLeft === undefined ? 170 : W.timeLeft);
-      pill('우리 💎' + W.teamGems[0] + ' : ' + W.teamGems[1] + ' 상대', VW / 2, top + 16, 14);
+      pill('우리 💎' + W.teamGems[mt] + ' : ' + W.teamGems[1 - mt] + ' 상대', VW / 2, top + 16, 14);
       pill('⏱ ' + Math.floor(tl / 60) + ':' + ('0' + tl % 60).slice(-2) + '  목표 10개', VW / 2, top + 46, 11);
       if (W.holdTeam >= 0 && !W.result) {
-        var mine = W.holdTeam === 0;
+        var mine = W.holdTeam === mt;
         pill((mine ? '우리 팀 승리까지 ' : '상대 팀 승리까지 ') + Math.max(0, Math.ceil(W.holdT)), VW / 2, top + 78, 18, mine ? 'rgba(47,155,255,.9)' : 'rgba(255,80,80,.9)');
       }
     }
@@ -379,6 +382,7 @@
       if (W.mode === 'survival') big = r.rank === 1 ? '🏆 1등!' : r.rank ? '퐁! ' + r.rank + '등' : '끝!';
       else big = r.draw ? '비겼어요' : r.win ? '🎉 승리!' : '아쉬워요';
     } else if (W.t < 0.7) big = '시작!';
+    else if (me && !me.alive && W.humans && W.mode === 'survival') { big = '퐁! ' + me.rank + '등'; sub = '친구를 응원해요!'; }
     else if (me && !me.alive && W.mode === 'gem') { big = '' + Math.max(1, Math.ceil(me.respawn)); sub = '곧 다시 나와요'; }
     if (big) text(big, VW / 2, cy, '900 ' + Math.min(64, VW * 0.15) + 'px ' + TF, '#fff', 'rgba(30,20,50,.85)', 8);
     if (sub) pill(sub, VW / 2, cy + 56, 15);
