@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612011335"></script><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>블록 세상</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="ui">
+  <div id="bars">
+    <div class="bar"><span>❤️</span><div class="track"><div class="fill hp" id="fHp"></div></div></div>
+    <div class="bar"><span>🍗</span><div class="track"><div class="fill hun" id="fHun"></div></div></div>
+  </div>
+  <div id="topbtns">
+    <button type="button" id="bFly" aria-label="날기">🕊️</button>
+    <button type="button" id="bQuest" aria-label="할 일">📋</button>
+    <button type="button" id="bCraft" aria-label="만들기">🔨</button>
+    <button type="button" id="bBag" aria-label="가방">🎒</button>
+  </div>
+  <button type="button" id="quest"></button>
+  <div class="pad" id="padL">
+    <button type="button" id="bL" aria-label="왼쪽">◀</button>
+    <button type="button" id="bR" aria-label="오른쪽">▶</button>
+  </div>
+  <div class="pad" id="padR">
+    <button type="button" id="bDown" aria-label="아래로">▼</button>
+    <button type="button" id="bUp" aria-label="점프">▲</button>
+  </div>
+  <button type="button" id="bEat">😋 냠냠</button>
+  <button type="button" id="bMode">⛏️ 캐기</button>
+  <div id="hot"></div>
+</div>
+
+<div id="toasts"></div>
+<div id="panel" hidden>
+  <div class="box">
+    <div class="head"><h2 id="pTitle"></h2><button type="button" id="pClose" aria-label="닫기">✕</button></div>
+    <div class="body" id="pBody"></div>
+    <div class="foot" id="pFoot"></div>
+  </div>
+</div>
+<div id="menu"></div>
+
+<script src="../../shared/home.js" data-pos="tl"></script>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="world.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

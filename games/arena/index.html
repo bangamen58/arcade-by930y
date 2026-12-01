@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612011335"></script><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>동물 대전</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="safe"></div>
+<canvas id="cv"></canvas>
+
+<div id="menu" class="scr">
+  <div class="bar">
+    <h1>🐾 동물 대전</h1>
+    <span class="chip">🏆 <b id="tr">0</b></span>
+    <span class="chip">🪙 <b id="co">0</b></span>
+  </div>
+  <div class="cols">
+    <div class="colA">
+      <div id="chars" class="chars"></div>
+      <div id="detail" class="detail"></div>
+    </div>
+    <div class="colB">
+      <div class="lab">놀이 방법</div>
+      <div id="modes" class="row2"></div>
+      <div class="lab">맵</div>
+      <div id="maps" class="row4"></div>
+      <div class="gorow">
+        <button id="helpb" class="ib" type="button" aria-label="조작법">❓</button>
+        <button id="snd" class="ib" type="button" aria-label="소리">🔊</button>
+        <button id="go" class="go" type="button">시작!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="ov hide">
+  <div class="card">
+    <div class="em" id="rEmoji"></div>
+    <h2 id="rTitle"></h2>
+    <p id="rText"></p>
+    <div class="rw"><span>🏆 <b id="rTr"></b></span><span>🪙 <b id="rCo"></b></span></div>
+    <p id="rNew"></p>
+    <div class="btns">
+      <button id="back" type="button">캐릭터 고르기</button>
+      <button id="again" class="main" type="button">한 판 더!</button>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="ov hide">
+  <div class="card help">
+    <h2>❓ 이렇게 해요</h2>
+    <p>📱 <b>폰</b> · 왼쪽을 끌면 이동, 오른쪽을 끌었다 놓으면 그쪽으로 쏴요. 오른쪽을 톡 누르면 가까운 상대를 알아서 겨눠요.</p>
+    <p>💻 <b>컴퓨터</b> · WASD나 방향키로 이동, 마우스로 겨누고 눌러서 쏴요. 스페이스는 필살기!</p>
+    <p>🟧 탄은 세 칸. 조금 기다리면 다시 차요. 상대를 맞히면 <b>필살기</b>가 차올라요.</p>
+    <p>🌿 풀숲에 숨으면 멀리서 안 보여요. 📦 상자를 깨면 힘이 세지는 큐브가 나와요. 쉬면 체력이 돌아와요.</p>
+    <div class="btns"><button id="helpx" class="main" type="button">알았어요!</button></div>
+  </div>
+</div>
+
+<script src="../../shared/home.js" data-pos="tl"></script>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="ai.js"></script>
+<script src="render.js"></script>
+<script src="input.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

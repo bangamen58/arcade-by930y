@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612011335"></script><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>점프 코스</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hud hidden"></div>
+<button id="bPause" class="pausebtn hidden" type="button" aria-label="멈춤">⏸</button>
+<div id="tip" class="tip"></div>
+
+<div id="ctl" class="hidden">
+  <div id="pad"><span class="pl">◀</span><span class="pr">▶</span></div>
+  <button id="bDash" type="button">💨<small>대시</small></button>
+  <button id="bJump" type="button">점프</button>
+</div>
+
+<div id="edui" class="edui"></div>
+<div id="screen" class="screen"></div>
+<div id="dlg" class="dlg"></div>
+<div id="toast" class="toast"></div>
+
+<script src="../../shared/home.js" data-pos="tr"></script>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/editor.js"></script>
+<script>JC.boot();</script>
+</body>
+</html>

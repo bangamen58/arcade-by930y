@@ -1,0 +1,76 @@
+/* 카드·조각 게임이 쓰는 정사각형 판. 화면 폭과 높이 중 작은 쪽에 맞춘다. */
+.board {
+  position: fixed; left: 50%; top: calc(50% + 28px);
+  width: min(94vw, calc(100vh - 84px), 560px);
+  width: min(94vw, calc(100dvh - 84px), 560px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5%;
+  box-sizing: border-box;
+}
+.card {
+  border: 0; border-radius: 16%; padding: 0; cursor: pointer;
+  background: #ffb3cb; box-shadow: 0 3px 0 #e58aa8;
+  display: flex; align-items: center; justify-content: center;
+  container-type: size; touch-action: manipulation;
+  transition: transform .15s, background .15s;
+}
+.card::before { content: "?"; font: 700 44cqw system-ui, sans-serif; color: #fff; }
+.card span { display: none; font-size: 62cqw; line-height: 1; }
+.card.open, .card.done { background: #fff; box-shadow: 0 3px 0 #d9d4e6; transform: scale(1.03); }
+.card.open::before, .card.done::before { content: none; }
+.card.open span, .card.done span { display: block; }
+.card.done { background: #e9ffe6; box-shadow: 0 3px 0 #b5e3ae; }
+
+.board.slide {
+  display: block; background: rgba(255, 255, 255, .6);
+  border-radius: 14px; padding: 0; overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
+}
+.tile {
+  position: absolute; left: 0; top: 0; border: 2px solid #fff; padding: 0;
+  box-sizing: border-box; border-radius: 10px; cursor: pointer;
+  background-image: var(--pic); background-repeat: no-repeat;
+  transition: transform .12s ease-out; touch-action: manipulation;
+}
+.tile i {
+  position: absolute; left: 6px; top: 6px; min-width: 26px; height: 26px; line-height: 26px;
+  border-radius: 13px; background: rgba(255, 255, 255, .85);
+  font: 700 16px/26px system-ui, sans-serif; color: #5a4b8a; text-align: center;
+}
+.board.slide.solved .tile { border-color: transparent; border-radius: 0; }
+.board.slide.solved .tile i { display: none; }
+
+.board.pads { grid-template-columns: repeat(2, 1fr); gap: 4%; }
+.pad {
+  border: 0; border-radius: 18%; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  container-type: size; touch-action: manipulation;
+  opacity: .6; box-shadow: 0 5px 0 rgba(0, 0, 0, .12);
+  transition: opacity .08s, transform .08s;
+}
+.pad span { font-size: 52cqw; line-height: 1; }
+.pad.on { opacity: 1; transform: scale(1.06); box-shadow: 0 0 0 6px #fff, 0 5px 0 rgba(0, 0, 0, .12); }
+
+/* 아래에 아이템 단추 줄이 있는 게임은 판을 조금 줄여 자리를 낸다. (가로로 낮은 화면은 단추가 오른쪽으로 간다) */
+body.has-items .board {
+  top: calc(50% - 8px);
+  width: min(94vw, calc(100vh - 168px), 560px);
+  width: min(94vw, calc(100dvh - 168px), 560px);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  body.has-items .board {
+    top: calc(50% + 28px);
+    width: min(calc(100vw - 220px), calc(100vh - 84px), 560px);
+    width: min(calc(100vw - 220px), calc(100dvh - 84px), 560px);
+  }
+}
+.card.hint { animation: card-hint .45s 3; }
+@keyframes card-hint { 50% { box-shadow: 0 0 0 5px #ffd24d; transform: scale(1.08); } }
+.board.slide.peek::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; border-radius: 14px;
+  background: var(--pic) center / 100% 100% no-repeat;
+}
+.tile.magic { box-shadow: 0 0 0 4px #ffd24d inset; }
+.pad.wrong { animation: pad-wrong .4s; }
+@keyframes pad-wrong { 25% { transform: translateX(-6%); } 75% { transform: translateX(6%); } }
