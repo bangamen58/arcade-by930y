@@ -97,3 +97,13 @@ button.link { border: 0; background: none; color: #7a7092; font: inherit; text-d
 .rk .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk .pt { flex: none; font-weight: 700; }
 .rk-note { grid-column: 1 / -1; margin: -4px 4px 0; font-size: 13px; color: #7a7092; }
+
+/* 앱 설치 단추와 안내 */
+#top { flex-wrap: wrap; }
+#top [hidden] { display: none; }
+#top #inst { background: #cdeeff; }
+.dlg-card .steps { text-align: left; margin: 0 0 8px; padding-left: 22px; font-size: 15px; line-height: 1.5; color: #3b3350; }
+.dlg-card .steps li { margin-bottom: 4px; }
+.dlg-card p.small { font-size: 12px; }
+@media (max-width: 380px) { #top { gap: 5px; } #top button, #top a { font-size: 13px; padding: 0 9px; height: 36px; line-height: 36px; } }
+@media (max-height: 620px) { header p { display: none; } }

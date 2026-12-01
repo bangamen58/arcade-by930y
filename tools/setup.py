@@ -182,7 +182,7 @@ def launcher():
 <header>
   <h1>🕹️ 미니 오락실</h1>
   <p>하고 싶은 게임을 골라요</p>
-  <nav id="top" hidden><button type="button" id="me"></button><a href="rank.html" id="rank">🏆 등수판</a></nav>
+  <nav id="top" hidden><button type="button" id="me" hidden></button><a href="rank.html" id="rank" hidden>🏆 등수판</a><button type="button" id="inst" hidden>📲 앱 설치</button></nav>
 </header>
 <main>
 %s<section class="sec-mini">
@@ -202,16 +202,20 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   var me = document.getElementById('me');
   function label() { var m = Net.me(); me.textContent = m.name ? m.emoji + ' ' + m.name : '👤 이름 정하기'; }
   me.addEventListener('click', function () { Rank.askName(label); });
+  me.hidden = false;
+  document.getElementById('rank').hidden = false;
   document.getElementById('top').hidden = false;
   label();
   Rank.sync();
 })();
 </script>
+<script src="shared/install.js?v=%s"></script>
 </body>
 </html>
-""" % (V, big_html, "\n".join(cards), V))
+""" % (V, big_html, "\n".join(cards), V, V))
     write(os.path.join(ROOT, "manifest.webmanifest"), json.dumps({
-        "name": "미니 오락실", "short_name": "미니 오락실", "start_url": "./index.html", "scope": "./",
+        "name": "미니 오락실", "short_name": "미니 오락실", "id": "./index.html", "lang": "ko",
+        "start_url": "./index.html", "scope": "./", "orientation": "any",
         "display": "standalone", "background_color": "#ffd6e8", "theme_color": "#ffd6e8",
         "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}],
