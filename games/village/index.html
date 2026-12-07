@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612071438"></script><script src="../../shared/net-config.js?v=2612071438"></script><script src="../../shared/net.js?v=2612071438"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>꼬마 왕국</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div id="chips">
+    <button class="chip" id="chFruit" type="button" aria-label="열매">🍎 <b>0</b><u></u></button>
+    <button class="chip" id="chDew" type="button" aria-label="이슬">💧 <b>0</b><u></u></button>
+    <button class="chip" id="chGem" type="button" aria-label="반짝 보석">💎 <b>0</b></button>
+    <button class="chip" id="chTro" type="button" aria-label="트로피">🏆 <b>0</b></button>
+    <button class="chip sm" id="chWork" type="button" aria-label="일꾼">👷 <b>0/2</b></button>
+    <button class="chip sm" id="chArmy" type="button" aria-label="병사">⚔️ <b>0/12</b></button>
+    <button class="chip sm hide" id="chShield" type="button" aria-label="방패">🛡️ <b></b></button>
+  </div>
+  <div id="guide" class="guide hide"></div>
+  <div id="side">
+    <button id="bLog" class="rb" type="button" aria-label="방어 기록">🛡️<i id="lDot" class="dot hide"></i></button>
+    <button id="bSet" class="rb" type="button" aria-label="설정">⚙️</button>
+  </div>
+  <div id="selbar" class="selbar hide"></div>
+  <div id="placebar" class="placebar hide">
+    <span id="plText"></span>
+    <button id="plNo" class="pb no" type="button" aria-label="그만두기">✖</button>
+    <button id="plOk" class="pb ok" type="button" aria-label="여기에 짓기">✔</button>
+  </div>
+  <div id="dock">
+    <button id="bRaid" class="db raid" type="button"><i>⚔️</i><span>습격</span></button>
+    <button id="bStory" class="db" type="button"><i>📖</i><span>이야기</span></button>
+    <button id="bBuild" class="db" type="button"><i>🔨</i><span>짓기</span></button>
+    <button id="bQuest" class="db" type="button"><i>✅</i><span>할 일</span><i id="qDot" class="dot hide"></i></button>
+  </div>
+</div>
+
+<div id="bhud" class="hide">
+  <div id="btop">
+    <span id="bName" class="bn"></span>
+    <span id="bTime" class="bchip"></span>
+    <span id="bPct" class="bchip"></span>
+    <span id="bStars" class="bchip stars"><em>★</em><em>★</em><em>★</em></span>
+    <span id="bLoot" class="bchip loot"></span>
+  </div>
+  <div id="bbot">
+    <div id="bctl">
+      <button id="bSpeed" class="cb" type="button">▶ 1배</button>
+      <button id="bRange" class="cb" type="button">🎯 사거리</button>
+      <button id="bNext" class="cb" type="button">다음 마을</button>
+      <button id="bQuit" class="cb quit" type="button">돌아가기</button>
+    </div>
+    <div id="tray"></div>
+  </div>
+</div>
+
+<div id="modal" class="ov hide">
+  <div class="sheet">
+    <div class="sh"><h2 id="mTitle"></h2><button id="mClose" type="button" aria-label="닫기">✖</button></div>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script src="../../shared/home.js" data-pos="tl"></script>
+<script src="data.js"></script>
+<script src="state.js"></script>
+<script src="sound.js"></script>
+<script src="sprites.js"></script>
+<script src="battle.js"></script>
+<script src="gen.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+<script src="raid.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

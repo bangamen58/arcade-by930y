@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612071438"></script><script src="../../shared/net-config.js?v=2612071438"></script><script src="../../shared/net.js?v=2612071438"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>별빛 용사</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="safe"></div>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hide">
+  <div class="hrow">
+    <span class="hchip" id="hLv">Lv 1</span>
+    <span class="hchip big" id="hTime">0:00</span>
+    <span class="hchip" id="hKill">퐁 0</span>
+    <span class="hchip gold" id="hStar">★ 0</span>
+  </div>
+  <div id="xpbar"><i id="xpfill"></i></div>
+  <button id="pauseb" type="button" aria-label="잠깐 멈춤"><i></i><i></i></button>
+</div>
+<div id="banner" class="hide"></div>
+
+<div id="menu" class="scr">
+  <div class="bar">
+    <h1>별빛 용사</h1>
+    <span class="chip gold">★ <b id="mStars">0</b></span>
+  </div>
+  <div class="cols">
+    <div class="colA">
+      <div id="heroes" class="heroes"></div>
+      <div id="hdetail" class="detail"></div>
+    </div>
+    <div class="colB">
+      <div class="lab">무대 고르기</div>
+      <div id="stages" class="row3"></div>
+      <div class="row3">
+        <button id="bUp" class="opt" type="button"><b>강화</b><small>별로 더 튼튼하게</small></button>
+        <button id="bCodex" class="opt" type="button"><b>도감</b><small id="mCodex"></small></button>
+        <button id="bQuest" class="opt" type="button"><b>과제</b><small id="mQuest"></small></button>
+      </div>
+      <div class="gorow">
+        <button id="helpb" class="ib" type="button" aria-label="하는 법">?</button>
+        <button id="snd" class="ib" type="button" aria-label="소리">🔊</button>
+        <button id="go" class="go" type="button">시작!</button>
+      </div>
+      <div class="bestline">최고 점수 <b id="mBest">0</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="sub" class="scr hide">
+  <div class="bar">
+    <h1 id="subTitle"></h1>
+    <span class="chip gold">★ <b id="sStars">0</b></span>
+    <button id="subClose" class="closeb" type="button">닫기</button>
+  </div>
+  <div id="subTabs" class="tabs hide"></div>
+  <div id="subBody" class="subbody"></div>
+</div>
+
+<div id="lvup" class="ov hide">
+  <div class="lvbox">
+    <h2 id="lvTitle">레벨 업!</h2>
+    <div id="cards" class="cards"></div>
+    <div class="btns">
+      <button id="reroll" type="button"></button>
+      <button id="skip" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<div id="chest" class="ov hide">
+  <div class="card">
+    <h2>보물 상자!</h2>
+    <div id="chestIcon" class="cicon"></div>
+    <div id="chestItems" class="citems"></div>
+    <p id="chestStars"></p>
+    <div class="btns"><button id="chestOk" class="main" type="button">좋아요!</button></div>
+  </div>
+</div>
+
+<div id="pause" class="ov hide">
+  <div class="card wide">
+    <h2>잠깐 멈춤</h2>
+    <div class="lab2">무기</div>
+    <div id="pWeapons" class="plist"></div>
+    <div class="lab2">보조 능력</div>
+    <div id="pPassives" class="plist"></div>
+    <p id="pStats"></p>
+    <div class="btns">
+      <button id="pQuit" type="button">그만하기</button>
+      <button id="pSnd" type="button">소리</button>
+      <button id="pResume" class="main" type="button">계속하기</button>
+    </div>
+  </div>
+</div>
+
+<div id="victory" class="ov hide">
+  <div class="card">
+    <h2>15분을 버텼어요!</h2>
+    <p id="vText"></p>
+    <div class="btns">
+      <button id="vEnd" type="button">여기서 끝내기</button>
+      <button id="vMore" class="main" type="button">끝없는 도전!</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="ov hide">
+  <div class="card wide">
+    <h2 id="rTitle"></h2>
+    <div class="rcols">
+      <div class="rcol">
+        <div id="rRows" class="rrows"></div>
+        <p id="rNew"></p>
+      </div>
+      <div class="rcol">
+        <div class="lab2">무기가 한 일</div>
+        <div id="rWeapons" class="rweap"></div>
+        <div id="rQuests" class="rquests"></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="rBack" type="button">처음으로</button>
+      <button id="rAgain" class="main" type="button">한 판 더!</button>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="ov hide">
+  <div class="card help">
+    <h2>이렇게 해요</h2>
+    <p><b>움직이기</b> · 화면 아무 데나 누르고 끌면 그쪽으로 가요. 컴퓨터는 WASD나 방향키.</p>
+    <p><b>공격</b> · 무기가 알아서 공격해요. 잘 피하면서 반짝이는 <b>경험 조각</b>을 주워요.</p>
+    <p><b>레벨 업</b> · 카드 세 장 중 하나를 골라 강해져요. 무기 6개, 보조 능력 6개까지.</p>
+    <p><b>진화</b> · 무기를 8단계까지, 짝꿍 보조 능력도 끝까지 올리면 합쳐져요. 짝꿍은 도감에서 찾아봐요.</p>
+    <p><b>빨간 자리</b>는 곧 위험해지는 곳! 얼른 비켜요. 15분을 버티면 이겨요.</p>
+    <div class="btns"><button id="helpx" class="main" type="button">알았어요!</button></div>
+  </div>
+</div>
+
+<script src="../../shared/home.js" data-pos="tl"></script>
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/world.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -33,8 +33,8 @@ BIG = [
     ("arena", "동물 대전", "🦊", "캐릭터를 골라 겨뤄요", True),
     ("blocks", "블록 세상", "⛏️", "캐고 쌓고 만들어요", True),
     ("obby", "점프 코스", "🚩", "코스를 깨고 직접 만들어요", True),
-    ("village", "꼬마 왕국", "🏰", "마을을 키우고 습격해요", False),
-    ("swarm", "별빛 용사", "🌟", "몰려오는 장난꾸러기 버티기", False),
+    ("village", "꼬마 왕국", "🏰", "마을을 키우고 습격해요", True),
+    ("swarm", "별빛 용사", "🌟", "몰려오는 장난꾸러기 버티기", True),
     ("kart", "꼬마 카트", "🏎️", "아이템 쓰며 달려요", True),
 ]
 
@@ -260,7 +260,7 @@ def add_gate():
     for p, rel in pages:
         t = read(p)
         t = re.sub(r'\n?<!--gate-->.*?<!--/gate-->', '', t, flags=re.S)
-        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><script src="%snet-config.js?v=%s"></script><script src="%snet.js?v=%s"></script><!--/gate-->' % (rel, V, rel, V, rel, V)
+        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><script src="%snet-config.js?v=%s"></script><script src="%snet.js?v=%s"></script><link rel="icon" href="%s../icons/icon-192.png"><!--/gate-->' % (rel, V, rel, V, rel, V, rel)
         t, k = re.subn(r'(<head[^>]*>)', lambda m: m.group(1) + tag, t, count=1)
         if k != 1:
             print("[FAIL] no <head> in", os.path.relpath(p, ROOT).encode("ascii", "replace").decode()); sys.exit(1)
