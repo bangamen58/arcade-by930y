@@ -169,3 +169,8 @@ i { font-style: normal; }
   .chip { padding: 0 7px; min-width: 0; font-size: 13px; }
   .cb { padding: 0 9px; font-size: 13px; }
 }
+
+/* 좁은 화면에서 아래 단추 줄이 화면 밖으로 밀려나지 않게 */
+#dock { width: calc(100% - 16px); max-width: 460px; }
+.db { min-width: 0; }
+@media (max-width: 360px) { #dock { gap: 5px; } .db { font-size: 12.5px; height: 60px; } .db i:first-child { font-size: 21px; } }
