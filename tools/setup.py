@@ -26,6 +26,9 @@ LIST = [
     ("runner", "토끼 달리기", "🐰", "점프해서 장애물 넘기", "순발력", "sky", False, ""),
     ("snake", "애벌레 키우기", "🐛", "과일을 먹고 길어져요", "순발력", "mint", False, ""),
     ("follow", "따라 해봐요", "🎵", "반짝이는 순서 기억하기", "기억력", "night", True, ""),
+    ("merge", "사탕 합치기", "🍬", "같은 사탕을 붙여 키워요", "퍼즐", "peach", False, ""),
+    ("jump", "하늘 점프", "🐸", "발판을 밟고 높이 높이", "순발력", "sky", False, ""),
+    ("peek", "까꿍 톡톡", "🐹", "고개 내민 친구를 톡!", "순발력", "mint", True, ""),
 ]
 
 # 큰 게임: 폴더째 따로 만든 게임(자기 index.html 을 가진다). 맨 끝 값이 True(확인 끝남)이고 폴더가 있을 때만 첫 화면에 나온다.
@@ -190,7 +193,7 @@ def launcher():
   <nav id="top" hidden><button type="button" id="me" hidden></button><a href="rank.html" id="rank" hidden>🏆 등수판</a><button type="button" id="inst" hidden>📲 앱 설치</button></nav>
 </header>
 <main>
-%s<section class="sec-mini">
+%s<section class="sec-mini" style="--pc:%d;--lc:%d">
   <h2>🎲 미니 게임</h2>
   <div class="grid">
 %s
@@ -217,7 +220,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 <script src="shared/install.js?v=%s"></script>
 </body>
 </html>
-""" % (V, big_html, "\n".join(cards), V, V))
+""" % (V, big_html, 3 if len(cards) > 10 else 2, max(5, (len(cards) + 1) // 2), "\n".join(cards), V, V))
     write(os.path.join(ROOT, "manifest.webmanifest"), json.dumps({
         "name": "미니 오락실", "short_name": "미니 오락실", "id": "./index.html", "lang": "ko",
         "start_url": "./index.html", "scope": "./", "orientation": "any",

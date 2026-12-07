@@ -23,7 +23,10 @@
     { id: 'balloon', name: '풍선 톡톡', emoji: '🎈', unit: '점', read: kit('balloon') },
     { id: 'runner', name: '토끼 달리기', emoji: '🐰', unit: '점', read: kit('runner') },
     { id: 'snake', name: '애벌레 키우기', emoji: '🐛', unit: '점', read: kit('snake') },
-    { id: 'follow', name: '따라 해봐요', emoji: '🎵', unit: '단계', read: kit('follow') }
+    { id: 'follow', name: '따라 해봐요', emoji: '🎵', unit: '단계', read: kit('follow') },
+    { id: 'merge', name: '사탕 합치기', emoji: '🍬', unit: '점', read: kit('merge') },
+    { id: 'jump', name: '하늘 점프', emoji: '🐸', unit: '점', read: kit('jump') },
+    { id: 'peek', name: '까꿍 톡톡', emoji: '🐹', unit: '점', read: kit('peek') }
   ];
   var FACES = ['🐰', '🐱', '🐶', '🦊', '🐼', '🐸', '🐧', '🐯', '🦄', '🐵', '🐷', '🐨'];
 

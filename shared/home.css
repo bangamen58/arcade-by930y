@@ -26,8 +26,10 @@ main h2 { flex: none; margin: 0 0 4px 4px; font-size: 14px; color: #7a7092; }
   grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
 }
 .sec-big .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 미니 게임 칸 수는 개수에 따라 첫 화면이 정해 준다(--pc 세로 화면, --lc 가로 화면). */
+.sec-mini .grid { grid-template-columns: repeat(var(--pc, 2), minmax(0, 1fr)); }
 @media (min-aspect-ratio: 1/1) {
-  .sec-mini .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sec-mini .grid { grid-template-columns: repeat(var(--lc, 5), minmax(0, 1fr)); }
   .sec-big { flex: 1 1 0; } .sec-mini { flex: 2 1 0; }
 }
 @media (max-height: 520px) { header p { display: none; } header { padding-top: 4px; } .grid { gap: 6px; } main h2 { font-size: 12px; margin-bottom: 2px; } }
