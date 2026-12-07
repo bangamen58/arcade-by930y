@@ -9,7 +9,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 canvas.ic { width: 48px; height: 48px; flex: none; display: block; }
 
 /* ---- 첫 화면 ---- */
-.scr { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden; z-index: 4;
+.scr { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden; z-index: 4;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff;
   background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, .16) 0 2px, transparent 3px) 0 0 / 90px 90px,
@@ -119,7 +119,7 @@ canvas.ic { width: 48px; height: 48px; flex: none; display: block; }
 @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 
 /* ---- 덮는 창 ---- */
-.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; box-sizing: border-box; z-index: 10;
+.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); box-sizing: border-box; z-index: 10;
   padding: calc(58px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
   display: flex; align-items: center; justify-content: center; background: rgba(30, 20, 50, .6); }
 .card { width: 100%; max-width: 380px; max-height: 100%; box-sizing: border-box; overflow-y: auto; touch-action: pan-y; background: #fff; color: #33294d; border-radius: 22px;

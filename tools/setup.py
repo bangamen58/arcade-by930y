@@ -263,7 +263,7 @@ def add_gate():
     for p, rel in pages:
         t = read(p)
         t = re.sub(r'\n?<!--gate-->.*?<!--/gate-->', '', t, flags=re.S)
-        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><script src="%snet-config.js?v=%s"></script><script src="%snet.js?v=%s"></script><link rel="icon" href="%s../icons/icon-192.png"><!--/gate-->' % (rel, V, rel, V, rel, V, rel)
+        tag = '\n<!--gate--><meta name="robots" content="noindex,nofollow"><script src="%sgate.js?v=%s"></script><script src="%snet-config.js?v=%s"></script><script src="%snet.js?v=%s"></script><script src="%sfit.js?v=%s"></script><link rel="icon" href="%s../icons/icon-192.png"><!--/gate-->' % (rel, V, rel, V, rel, V, rel, V, rel)
         t, k = re.subn(r'(<head[^>]*>)', lambda m: m.group(1) + tag, t, count=1)
         if k != 1:
             print("[FAIL] no <head> in", os.path.relpath(p, ROOT).encode("ascii", "replace").decode()); sys.exit(1)

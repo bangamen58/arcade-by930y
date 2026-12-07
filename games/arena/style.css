@@ -7,7 +7,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; touch-action: none; c
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
 .hide { display: none !important; }
 
-.scr { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden;
+.scr { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); box-sizing: border-box; overflow: hidden;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff;
   background: linear-gradient(160deg, #5a49b8, #2f8fd8 70%, #36c2b4); }
@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   .ib, .go { height: 48px; }
 }
 
-.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; box-sizing: border-box; padding: 12px;
+.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); box-sizing: border-box; padding: 12px;
   display: flex; align-items: center; justify-content: center; background: rgba(30, 20, 50, .55); z-index: 10; }
 .card { width: 100%; max-width: 360px; max-height: 100%; box-sizing: border-box; overflow: hidden; background: #fff; color: #33294d; border-radius: 22px;
   padding: 16px 18px; text-align: center; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }

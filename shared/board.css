@@ -3,6 +3,7 @@
   position: fixed; left: 50%; top: calc(50% + 28px);
   width: min(94vw, calc(100vh - 84px), 560px);
   width: min(94vw, calc(100dvh - 84px), 560px);
+  width: min(94vw, calc(var(--app-h, 100dvh) - 84px), 560px);
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5%;
@@ -57,12 +58,14 @@ body.has-items .board {
   top: calc(50% - 8px);
   width: min(94vw, calc(100vh - 168px), 560px);
   width: min(94vw, calc(100dvh - 168px), 560px);
+  width: min(94vw, calc(var(--app-h, 100dvh) - 168px), 560px);
 }
 @media (orientation: landscape) and (max-height: 560px) {
   body.has-items .board {
     top: calc(50% + 28px);
     width: min(calc(100vw - 220px), calc(100vh - 84px), 560px);
     width: min(calc(100vw - 220px), calc(100dvh - 84px), 560px);
+    width: min(calc(100vw - 220px), calc(var(--app-h, 100dvh) - 84px), 560px);
   }
 }
 .card.hint { animation: card-hint .45s 3; }

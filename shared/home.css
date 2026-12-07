@@ -1,7 +1,7 @@
 /* 첫 화면: 게임 10개가 스크롤 없이 한 화면에 들어온다. 세로 화면은 2칸×5줄, 가로 화면은 5칸×2줄. */
 html { -webkit-text-size-adjust: 100%; height: 100%; }
 body {
-  margin: 0; height: 100vh; height: 100dvh; overflow: hidden; box-sizing: border-box;
+  margin: 0; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); overflow: hidden; box-sizing: border-box;
   display: flex; flex-direction: column;
   font-family: system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   color: #3b3350;
@@ -56,7 +56,7 @@ main h2 { flex: none; margin: 0 0 4px 4px; font-size: 14px; color: #7a7092; }
 footer { flex: none; text-align: center; padding: 0 16px 6px; font-size: 12px; }
 footer a { color: #7a7092; }
 /* 글이 긴 쪽(만든 사람들)은 스크롤을 허용한다. */
-body.scroll { display: block; height: auto; min-height: 100dvh; overflow: auto; }
+body.scroll { display: block; height: auto; min-height: 100dvh; min-height: var(--app-h, 100dvh); overflow: auto; }
 .doc { max-width: 680px; margin: 0 auto; padding: 16px; line-height: 1.6; }
 .doc li { margin-bottom: 8px; }
 

@@ -6,7 +6,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .hide { display: none !important; }
 i { font-style: normal; }
 
-#hud, #bhud { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; pointer-events: none; box-sizing: border-box;
+#hud, #bhud { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); pointer-events: none; box-sizing: border-box;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); }
 #hud > *, #bhud > * { pointer-events: auto; }
 
@@ -74,7 +74,7 @@ i { font-style: normal; }
 .rep { color: #fff; font-weight: 800; font-size: 13.5px; padding: 6px 10px; max-width: 420px; text-align: center; line-height: 1.35; }
 
 /* 창 */
-.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; z-index: 50; background: rgba(20, 15, 40, .55); display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+.ov { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); z-index: 50; background: rgba(20, 15, 40, .55); display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)); }
 .sheet { width: min(100%, 620px); max-height: 100%; background: #fbf7ff; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 0 rgba(0, 0, 0, .25); }
 .sh { flex: none; display: flex; align-items: center; background: #6a55c8; color: #fff; padding: 6px 6px 6px 16px; min-height: 48px; box-sizing: border-box; }
