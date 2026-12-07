@@ -12,6 +12,10 @@
       for (var k in s.lv) { var b = s.lv[k].stars || 0; any = true; n += (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); }
       return any ? n : null;
     } },
+    // 아래 셋은 게임이 스스로 기록을 올린다(Net.score). 여기서는 등수판에 자리만 만든다.
+    { id: 'village', name: '꼬마 왕국', emoji: '🏰', unit: '트로피', read: function () { return null; } },
+    { id: 'swarm', name: '별빛 용사', emoji: '🌟', unit: '점', read: function () { return null; } },
+    { id: 'kart', name: '꼬마 카트', emoji: '🏎️', unit: '트로피', read: function () { return null; } },
     { id: 'bubble', name: '방울 슈팅', emoji: '🐱', unit: '점', read: kit('bubble') },
     { id: '2048', name: '숫자 합치기', emoji: '🔢', unit: '점', read: function () { var v = Number(localStorage.getItem('bestScore')); return v > 0 ? v : null; } },
     { id: 'memory', name: '카드 짝 맞추기', emoji: '🃏', unit: '번', lower: true, read: kit('memory') },

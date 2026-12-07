@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612071433"></script><script src="../../shared/net-config.js?v=2612071433"></script><script src="../../shared/net.js?v=2612071433"></script><!--/gate-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>꼬마 카트</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="safe"></div>
+<canvas id="cv"></canvas>
+<div id="zone" class="hide"></div>
+
+<div id="home" class="scr">
+  <div class="bar">
+    <h1>꼬마 카트</h1>
+    <span class="chip">🏆 <b id="trN">0</b></span>
+    <button id="bSnd" class="ib" type="button" aria-label="소리">🔊</button>
+    <button id="bHelp" class="ib" type="button" aria-label="조작법">❓</button>
+  </div>
+  <div class="cols">
+    <div class="colA">
+      <div id="pv" class="pv"><div id="pvName" class="pvname"></div></div>
+      <div id="stats" class="stats"></div>
+    </div>
+    <div class="colB">
+      <div id="chars" class="chars"></div>
+      <div class="picks">
+        <div class="pick"><button id="bodyL" type="button" aria-label="앞 몸체">◀</button><div class="pn"><small>몸체</small><b id="bodyN"></b></div><button id="bodyR" type="button" aria-label="다음 몸체">▶</button></div>
+        <div class="pick"><button id="wheelL" type="button" aria-label="앞 바퀴">◀</button><div class="pn"><small>바퀴</small><b id="wheelN"></b></div><button id="wheelR" type="button" aria-label="다음 바퀴">▶</button></div>
+      </div>
+      <div id="say" class="say"></div>
+      <div class="modes">
+        <button id="mCup" class="go" type="button">🏆<span>컵 대회</span></button>
+        <button id="mTime" class="go b2" type="button">⏱<span>혼자 달리기</span></button>
+        <button id="mFree" class="go b3" type="button">🚩<span>자유 한 판</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="setup" class="scr hide">
+  <div class="bar"><h1 id="suTitle"></h1><span class="chip" id="suChip"></span></div>
+  <div class="subody">
+    <div id="suList" class="list"></div>
+    <div class="surow">
+      <div class="segw"><small>빠르기</small><div id="suCls" class="seg"></div></div>
+      <div class="segw" id="suOppW"><small>상대</small><div id="suOpp" class="seg"></div></div>
+    </div>
+    <div id="suInfo" class="info"></div>
+    <div class="gorow">
+      <button id="suBack" class="opt" type="button">돌아가기</button>
+      <button id="suGo" class="go" type="button">출발!</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hide">
+  <button id="bPause" class="hb" type="button" aria-label="잠깐 멈춤">⏸</button>
+  <div id="hInfo"><span id="hLap"></span><span id="hTime"></span></div>
+  <canvas id="hMap"></canvas>
+  <div id="hRank"><b id="hRankN">1</b><span>등</span><small id="hRankOf"></small></div>
+  <div id="hMsg" class="hide"></div>
+  <div id="hWarn" class="hide"></div>
+  <div id="hCount" class="hide"></div>
+  <div id="hTip" class="hide"></div>
+  <div id="hGauge"><i id="hGaugeF"></i></div>
+  <div id="hSpeed"><b id="hSpeedN">0</b> km/h</div>
+  <div id="hKeys">←→ 핸들 · 스페이스 드리프트 · Shift 아이템</div>
+  <button id="bDL" class="db" type="button" aria-label="왼쪽 드리프트"><b>↶</b><span>드리프트</span></button>
+  <button id="bDR" class="db" type="button" aria-label="오른쪽 드리프트"><b>↷</b><span>드리프트</span></button>
+  <button id="bItem" type="button" aria-label="아이템 쓰기"><img id="hItemImg" alt=""><i id="hItemN"></i><span id="hItemName"></span></button>
+</div>
+
+<div id="pause" class="ov hide">
+  <div class="card">
+    <h2>잠깐 멈춤</h2>
+    <div class="btns col">
+      <button id="pGo" class="main" type="button">계속 달리기</button>
+      <button id="pRe" type="button">처음부터 다시</button>
+      <button id="pSnd" type="button">소리 끄기</button>
+      <button id="pQuit" type="button">그만하기</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="ov hide">
+  <div class="card wide">
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+    <div id="rRows" class="rows"></div>
+    <div class="btns">
+      <button id="rQuit" type="button">그만하기</button>
+      <button id="rAgain" type="button">다시 달리기</button>
+      <button id="rNext" class="main" type="button">다음 코스</button>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="ov hide">
+  <div class="card wide help">
+    <h2>이렇게 달려요</h2>
+    <p>📱 <b>폰·태블릿</b> · 차는 알아서 달려요. 화면 <b>왼쪽·오른쪽</b>을 누르면 그쪽으로 꺾어요. 아래 모서리 <b>드리프트</b> 단추를 꾹 누르면 미끄러지며 돌아요.</p>
+    <p>💻 <b>컴퓨터</b> · ←→(또는 A·D) 핸들, 스페이스 드리프트, Shift(또는 X) 아이템, P 잠깐 멈춤.</p>
+    <p>🔥 드리프트를 길게 하면 불꽃이 <b>파랑 → 주황</b>으로 바뀌어요. 그때 놓으면 슝! 빨라져요.</p>
+    <p>🎁 선물 상자를 지나면 아이템이 나와요. 뒤에 있을수록 좋은 것이 나와요. 풀밭·모래는 느려지니 길로 달려요.</p>
+    <p>🚦 <b>출발!</b> 글자가 나올 때 딱 맞춰 누르면 로켓 출발! 앞차 바로 뒤에 붙으면 바람을 타고 빨라져요.</p>
+    <div class="btns"><button id="helpX" class="main" type="button">알았어요!</button></div>
+  </div>
+</div>
+
+<div id="nogl" class="ov hide"><div class="card"><h2>이 기기에서는 입체 화면을 켤 수 없어요</h2><p>다른 브라우저(크롬·사파리)로 열어 보세요.</p></div></div>
+
+<script src="../../shared/home.js" data-pos="tl"></script>
+<script src="js/gl.js"></script>
+<script src="js/data.js"></script>
+<script src="js/track.js"></script>
+<script src="js/kart.js"></script>
+<script src="js/items.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/race.js"></script>
+<script src="js/models.js"></script>
+<script src="js/build.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

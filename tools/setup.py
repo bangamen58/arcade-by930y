@@ -33,6 +33,9 @@ BIG = [
     ("arena", "동물 대전", "🦊", "캐릭터를 골라 겨뤄요", True),
     ("blocks", "블록 세상", "⛏️", "캐고 쌓고 만들어요", True),
     ("obby", "점프 코스", "🚩", "코스를 깨고 직접 만들어요", True),
+    ("village", "꼬마 왕국", "🏰", "마을을 키우고 습격해요", False),
+    ("swarm", "별빛 용사", "🌟", "몰려오는 장난꾸러기 버티기", False),
+    ("kart", "꼬마 카트", "🏎️", "아이템 쓰며 달려요", True),
 ]
 
 
@@ -163,7 +166,9 @@ def launcher():
                      % ({"슈팅": "a", "퍼즐": "b", "순발력": "c", "기억력": "d"}[kind], gid, V, emoji, name, desc, kind))
     big = ['    <a class="g big" href="games/%s/index.html?v=%s"><span class="e">%s</span><b>%s</b><small>%s</small></a>' % (gid, V, emoji, name, desc)
            for gid, name, emoji, desc, ready in BIG if ready and os.path.isfile(os.path.join(GAMES, gid, "index.html"))]
-    big_html = ('<section class="sec-big">\n  <h2>🌟 큰 게임</h2>\n  <div class="grid">\n%s\n  </div>\n</section>\n' % "\n".join(big)) if big else ""
+    # 큰 게임이 4개 이상이면 두 줄이 되므로(가로 화면은 한 줄에 다) 구역을 키운다.
+    big_cls = "sec-big rows2" if len(big) > 3 else "sec-big"
+    big_html = ('<section class="%s">\n  <h2>🌟 큰 게임</h2>\n  <div class="grid">\n%s\n  </div>\n</section>\n' % (big_cls, "\n".join(big))) if big else ""
     write(os.path.join(ROOT, "index.html"), """<!doctype html>
 <html lang="ko">
 <head>
