@@ -12,7 +12,7 @@
   // 캐릭터 얼굴·아이템 그림을 한 번 그려 둔다.
   H.makeThumbs = function () {
     var S = K.Scene, G = K.G, i;
-    for (i = 0; i < K.CHARS.length; i++) { var m = G.mesh(K.buildChar(i)); H.thumbs.ch[i] = S.thumb({ mesh: m, y: -1.02, s: 1.75 }, 128, 0.45, 4.2); G.free(m); }
+    for (i = 0; i < K.CHARS.length; i++) { var m = G.mesh(K.buildChar(i)); H.thumbs.ch[i] = S.thumb({ mesh: m, y: -1.1, s: 1.6, outline: true }, 128, 0.4, 4.2); G.free(m); }
     K.ITEM_IDS.forEach(function (id) { H.thumbs.it[id] = S.thumb({ mesh: S.itemMesh(id), y: id === 'soap' ? 0.3 : id === 'top' ? 0.9 : 0.72, s: id === 'wings' ? 1.0 : 1.5, pitch: 0 }, 128, 0.5, 4.6); });
     H.thumbs.it.box = S.thumb({ mesh: S.itemMesh('box'), y: 0.7, s: 1.2 }, 128, 0.6, 4.6);
   };

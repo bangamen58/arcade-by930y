@@ -107,7 +107,7 @@
     // 너무 벌어지면 살짝 따라붙는다(티 안 나게)
     if (hu && !hu.fin) for (i = 0; i < ks.length; i++) {
       k = ks[i]; if (k.human) continue;
-      var d = k.prog - hu.prog, adj = d > 50 ? -Math.min(0.055, (d - 50) / 1500) : d < -50 ? Math.min(0.045, (-d - 50) / 1500) : 0;
+      var d = k.prog - hu.prog, adj = d > 30 ? -Math.min(0.07, (d - 30) / 1000) : d < -30 ? Math.min(0.065, (-d - 30) / 1000) : 0;
       k.aiMul += (k.base * (1 + adj) - k.aiMul) * Math.min(1, dt);
     }
     for (i = 0; i < ks.length; i++) {

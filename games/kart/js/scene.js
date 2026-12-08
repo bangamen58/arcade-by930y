@@ -4,7 +4,8 @@
   var K = window.K = window.K || {};
   var M = K.M, G = K.G, angDiff = K.angDiff, clamp = K.clamp;
   var S = K.Scene = { cam: { x: 0, y: 5, z: 0, yaw: 0, fov: 1, ty: 0, shake: 0, mode: 'chase', t: 0 }, parts: [], ready: false };
-  var proj = M.ident(), view = M.ident(), vp = M.ident(), km = M.ident(), wm = M.ident(), tm = M.ident(), skyM = M.ident();
+  var proj = M.ident(), view = M.ident(), vp = M.ident(), km = M.ident(), wm = M.ident(), tm = M.ident(), skyM = M.ident(), cm = M.ident(), rollM = M.ident(), pr2 = M.ident();
+  var OUT = { out: 0.03, flat: true, tint: [0.2, 0.15, 0.18] };
   var LIGHT = (function () { var l = Math.hypot(0.45, 0.8, 0.35); return [0.45 / l, 0.8 / l, 0.35 / l]; })();
   var alphaB, addB, meshes = {}, kartMeshes = {}, cur = null, env = { vp: vp, light: LIGHT, amb: 0.5, dif: 0.7, fogC: [1, 1, 1], fog: [100, 500] };
   var ROLL = { gumball: 1.3, snowball: 1.3, weed: 1.2, marble: 1.2, lavarock: 1.2, asteroid: 1.3, gearm: 1.4 };
@@ -22,9 +23,23 @@
   };
   S.kartMesh = function (ch, body) {
     var key = ch + '_' + body;
-    if (!kartMeshes[key]) { var b = K.buildBody(body, K.CHARS[ch].col), c = K.buildChar(ch); b.a = b.a.concat(c.a); kartMeshes[key] = G.mesh(b); }
+    if (!kartMeshes[key]) kartMeshes[key] = G.mesh(K.buildBody(body, K.CHARS[ch].col));
     return kartMeshes[key];
   };
+  S.charMesh = function (ch) { if (!meshes['c' + ch]) meshes['c' + ch] = G.mesh(K.buildChar(ch)); return meshes['c' + ch]; };
+  // 만화처럼 어두운 테두리선을 먼저 깔고 그 위에 그린다.
+  function drawOut(m, mat, opt) {
+    if (!opt || opt.alpha === undefined) { var gl = G.gl; gl.depthMask(false); G.draw(m, mat, OUT); gl.depthMask(true); }
+    G.draw(m, mat, opt);
+  }
+  // 운전하는 캐릭터: 핸들 쪽으로 기울고, 달리면 통통 튀고, 빨라지면 뒤로 젖혀진다.
+  function drawChar(ch, base, t, a, opt) {
+    var P = K.CHAR_PIVOT;
+    M.trs(tm, P[0], P[1] + a.up, P[2], a.yaw, a.pitch, a.roll, a.sx, a.sy, a.sx); M.mul(wm, base, tm);
+    M.trs(tm, -P[0], -P[1], -P[2], 0, 0, 0, 1); M.mul(cm, wm, tm);
+    drawOut(S.charMesh(ch), cm, opt);
+  }
+  var CA = { up: 0, yaw: 0, pitch: 0, roll: 0, sx: 1, sy: 1 };
   S.wheelMesh = function (w) { if (!meshes['w' + w]) { var o = K.buildWheel(w); meshes['w' + w] = G.mesh(o.mb); meshes['w' + w].r = o.r; } return meshes['w' + w]; };
 
   // 코스를 바꿀 때: 전 코스 그림을 지우고 새로 만든다.
@@ -105,52 +120,67 @@
   // 경주에서 일어난 일 → 효과
   S.onEvent = function (ev, k, a) {
     if (!cur || !k) return;
-    if (ev === 'hit') S.burst(k.x, k.y + 1, k.z, 10, C.yellow, 7, true, 0.2);
-    else if (ev === 'land') { for (var i = 0; i < 8; i++) { var an = i * 0.785; spawn(k.x, k.y + 0.2, k.z, Math.cos(an) * 4, 0.6, Math.sin(an) * 4, 0.4, 0.3, 1.5, C.smoke, 0.6, false, 0); } if (k.human) S.cam.shake = 0.25; }
+    if (ev === 'hit') { S.burst(k.x, k.y + 1, k.z, 16, C.yellow, 8, true, 0.24); if (k.human) S.cam.shake = 0.4; }
+    else if (ev === 'land') { for (var i = 0; i < 8; i++) { var an = i * 0.785; spawn(k.x, k.y + 0.2, k.z, Math.cos(an) * 4, 0.6, Math.sin(an) * 4, 0.4, 0.3, 1.5, C.smoke, 0.6, false, 0); } if (k.human) S.cam.shake = 0.3; if (k.vis) k.vis.land = 0.28; }
     else if (ev === 'box') S.burst(a.x, a.y + 1.2, a.z, 12, C.pink, 6, true, 0.25);
     else if (ev === 'pop') S.burst(k.x, k.y + 1, k.z, 14, C.blue, 6, false, 0.35);
-    else if (ev === 'boost' && k.human) S.cam.kick = 1;
+    else if (ev === 'boost') { if (k.vis) k.vis.kick = 0.3; if (k.human) { S.cam.kick = 1; S.cam.shake = Math.max(S.cam.shake, 0.16); } S.burst(k.x - Math.sin(k.h) * 1.1, k.y + 0.6, k.z - Math.cos(k.h) * 1.1, 8, a === 1 ? C.blue : C.orange, 6, true, 0.28); }
     else if (ev === 'itemHit' || ev === 'itemGone') S.burst(k.x, k.y + 0.6, k.z, 5, C.white, 4, false, 0.2);
-    else if (ev === 'bump' && k.human) S.cam.shake = Math.max(S.cam.shake, 0.12);
+    else if (ev === 'bump' && k.human) S.cam.shake = Math.max(S.cam.shake, 0.2);
     else if (ev === 'respawn') S.burst(k.x, k.y + 1, k.z, 12, C.white, 4, false, 0.4);
     else if (ev === 'finish') { for (var j = 0; j < 40; j++) spawn(k.x + (Math.random() - 0.5) * 12, k.y + 5 + Math.random() * 3, k.z + (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 3, -1, (Math.random() - 0.5) * 3, 2.2, 0.16, 0, [Math.random(), Math.random(), Math.random()], 1, false, 2); }
   };
 
   // ---------- 카메라 ----------
-  S.resetCam = function (k, mode) { var c = S.cam; c.yaw = k.vd; c.ty = k.y; c.mode = mode || 'chase'; c.t = 0; c.fovK = 0; c.shake = 0; c.kick = 0; };
+  S.resetCam = function (k, mode) { var c = S.cam; c.yaw = k.vd; c.ty = k.y; c.mode = mode || 'chase'; c.t = 0; c.fovK = 0; c.shake = 0; c.kick = 0; c.roll = 0; c.spf = 0; };
   function updateCam(race, k, dt, asp) {
     var c = S.cam; c.t += dt;
-    var portrait = asp < 1, dist = portrait ? 7.4 : 6.9, hgt = portrait ? 3.7 : 3.0, lookA = portrait ? 11 : 6, lookY = portrait ? 1.5 : 0.75;
+    var portrait = asp < 1, dist = portrait ? 7.0 : 6.2, hgt = portrait ? 3.5 : 2.6, lookA = portrait ? 11 : 6, lookY = portrait ? 1.5 : 0.8;
     var fast = k.boost > 0 || k.wings > 0 || k.pepper > 0 ? 1 : 0;
-    c.fovK += (fast - c.fovK) * Math.min(1, dt * 4);
+    c.fovK += (fast - c.fovK) * Math.min(1, dt * (fast ? 7 : 2.5));
     var spf = clamp(k.sp / (race.V * 1.05), 0, 1);
     if (c.mode === 'orbit') { c.yaw += dt * 0.5; dist = portrait ? 9 : 7.5; hgt = 2.6; lookA = 0; lookY = 1; }
     else if (c.mode === 'intro') { var f = clamp(c.t / 2.6, 0, 1), e = f * f * (3 - 2 * f); c.yaw = k.h + Math.PI * (1 - e) * 0.9; dist = dist + 10 * (1 - e); hgt = hgt + 5 * (1 - e); if (f >= 1) c.mode = 'chase'; }
-    else c.yaw += angDiff(k.vd + k.drift * 0.1, c.yaw) * Math.min(1, dt * 5.5);
+    else c.yaw += angDiff(k.vd + k.drift * 0.2, c.yaw) * Math.min(1, dt * 5);
     c.ty += (k.y - c.ty) * Math.min(1, dt * (k.air ? 2.5 : 7));
-    dist -= c.fovK * 0.6;
+    // 빨라질수록 차가 앞으로 튀어 나가고 화면이 넓어진다
+    c.kick = Math.max(0, (c.kick || 0) - dt * 2.2);
+    c.spf = (c.spf || 0) + (spf - (c.spf || 0)) * Math.min(1, dt * 3);
+    dist += c.fovK * 0.5 + c.kick * 0.9 + c.spf * 0.35; hgt -= c.spf * 0.25;
+    var chase = c.mode === 'chase' && race.phase !== 'count';
+    c.roll = (c.roll || 0) + ((chase ? -(k.steer * 0.035 + k.drift * 0.05) : 0) - (c.roll || 0)) * Math.min(1, dt * 4);
+    if (chase && dt > 0) c.shake = Math.max(c.shake, (spf > 0.9 ? 0.018 : 0) + c.fovK * 0.05);
     var sh = Math.sin(c.yaw), ch = Math.cos(c.yaw), shk = c.shake > 0 ? (Math.random() - 0.5) * c.shake : 0;
     if (c.shake > 0) c.shake = Math.max(0, c.shake - dt * 0.8);
     c.x = k.x - sh * dist; c.z = k.z - ch * dist; c.y = c.ty + hgt + shk;
     var slope = k.air ? 0 : k.slope;
-    var hf = (58 + spf * 6 + c.fovK * 13) * Math.PI / 180, vf = portrait ? Math.min(1.72, 2 * Math.atan(Math.tan(hf / 2) / asp)) : hf / Math.max(1, Math.min(asp, 1.9) / 1.6);
+    var hf = (58 + c.spf * c.spf * 12 + c.fovK * 15) * Math.PI / 180, vf = portrait ? Math.min(1.72, 2 * Math.atan(Math.tan(hf / 2) / asp)) : hf / Math.max(1, Math.min(asp, 1.9) / 1.6);
     M.persp(proj, vf, asp, 0.4, 1900);
     M.look(view, c.x, c.y, c.z, k.x + sh * lookA, c.ty + lookY + slope * lookA * 0.7, k.z + ch * lookA, c);
-    M.mul(vp, proj, view);
+    M.trs(rollM, 0, 0, 0, 0, 0, c.roll || 0, 1); M.mul(pr2, proj, rollM); M.mul(vp, pr2, view);
   }
 
   // ---------- 차 그리기 ----------
   var WP = [[0.68, 0.74, 1], [-0.68, 0.74, 1], [0.68, -0.64, 0], [-0.68, -0.64, 0]];
   function drawKart(k, t, dt, opt) {
-    var v = k.vis || (k.vis = { pitch: 0, wsp: 0, dv: 0 });
-    v.pitch += ((k.air ? clamp(-k.vy * 0.03, -0.35, 0.35) : -Math.atan(k.slope)) - v.pitch) * Math.min(1, dt * 10);
+    var v = k.vis || (k.vis = { pitch: 0, wsp: 0, dv: 0, land: 0, kick: 0, lean: 0, back: 0 });
+    var fastK = k.boost > 0 || k.pepper > 0 || k.wings > 0;
+    if (v.land > 0) v.land -= dt; if (v.kick > 0) v.kick -= dt;
+    v.pitch += ((k.air ? clamp(-k.vy * 0.03, -0.35, 0.35) : -Math.atan(k.slope) - (fastK ? 0.1 : 0)) - v.pitch) * Math.min(1, dt * 10);
     v.dv += (k.drift - v.dv) * Math.min(1, dt * 9); v.wsp += k.sp * dt / 0.31;
     var yaw = k.h + v.dv * 0.42 + (k.spin > 0 || k.fall > 0 ? k.spinA : 0), hop = k.hop > 0 ? Math.sin(k.hop / 0.2 * Math.PI) * 0.28 : 0, bob = Math.sin(t * 38 + k.idx) * 0.012 * Math.min(1, k.sp / 10);
     var sq = k.spin > 0 ? 1 + Math.sin(k.spinA) * 0.06 : 1;
-    M.trs(km, k.x, k.y + hop + bob, k.z, yaw, v.pitch, -k.steer * 0.07 - v.dv * 0.1, sq, 1 / sq, sq);
+    var ld = v.land > 0 ? Math.sin(v.land / 0.28 * Math.PI) : 0, kk = v.kick > 0 ? Math.sin(v.kick / 0.3 * Math.PI) : 0, sy = (1 - ld * 0.2) / sq;
+    M.trs(km, k.x, k.y + hop + bob, k.z, yaw, v.pitch, -k.steer * 0.1 - v.dv * 0.14, sq * (1 + ld * 0.12 - kk * 0.06), sy, sq * (1 + kk * 0.16));
     var wm0 = S.wheelMesh(k.wheel);
-    G.draw(S.kartMesh(k.ch, k.body), km, opt);
-    for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], WP[i][2] ? k.steer * 0.45 : 0, v.wsp, 0, 1); M.mul(wm, km, tm); G.draw(wm0, wm, opt); }
+    drawOut(S.kartMesh(k.ch, k.body), km, opt);
+    for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], WP[i][2] ? k.steer * 0.45 : 0, v.wsp, 0, 1); M.mul(wm, km, tm); drawOut(wm0, wm, opt); }
+    var spk = Math.min(1, k.sp / 12), cheer = k.fin && k.place > 0 && k.place <= 3;
+    v.lean += ((k.steer * 0.2 + v.dv * 0.22) - v.lean) * Math.min(1, dt * 8); v.back += ((fastK ? -0.2 : k.air ? -0.1 : 0) - v.back) * Math.min(1, dt * 8);
+    CA.up = Math.abs(Math.sin(t * (cheer ? 9 : 11) + k.idx * 1.7)) * (cheer ? 0.16 : 0.035 * spk) + ld * -0.05 + (k.air ? 0.06 : 0);
+    CA.yaw = k.steer * 0.35 + (k.spin > 0 ? Math.sin(t * 30) * 0.3 : 0); CA.pitch = v.back + kk * -0.15; CA.roll = -v.lean + (k.spin > 0 ? Math.sin(t * 22) * 0.2 : 0);
+    CA.sy = 1 + (k.air ? 0.06 : 0) - ld * 0.1 + Math.sin(t * 11 + k.idx * 1.7) * 0.02 * spk; CA.sx = 1 / Math.sqrt(CA.sy);
+    drawChar(k.ch, km, t, CA, opt);
     if (k.wings > 0) { M.trs(tm, 0, 1.0, -0.3, 0, 0, Math.sin(t * 16) * 0.25, 1.7); M.mul(wm, km, tm); G.draw(meshes.i_wings, wm); }
     if (k.slow > 0) { M.trs(wm, k.x, k.y + 3 + Math.sin(t * 5) * 0.1, k.z, t, 0, 0, 1.3); G.draw(meshes.i_cloud, wm); }
   }
@@ -203,7 +233,7 @@
       drawKart(o, t, dt, o.pepper > 0 ? { add: [0.25 + 0.15 * Math.sin(t * 20), 0.05, 0] } : null);
       if (o.fall <= 0) shadow(o.x, o.gy, o.z, 1.15 * clamp(1 - (o.y - o.gy) * 0.08, 0.5, 1), 0.38, o);
     }
-    if (!pause) { if (race.human && (race.human.boost > 0 || race.human.wings > 0 || race.human.pepper > 0)) { if (Math.random() < dt * 120) streak(race.human, 0.6); } stepParts(dt); }
+    if (!pause) { var hu = race.human; if (hu && race.phase !== 'count') { var hf2 = hu.boost > 0 || hu.wings > 0 || hu.pepper > 0, sr = hf2 ? 170 : Math.max(0, hu.sp / race.V - 0.8) * 160; if (sr > 0 && Math.random() < dt * sr) streak(hu, hf2 ? 0.7 : 0.32); if (hf2 && Math.random() < dt * 90) streak(hu, 0.5); } stepParts(dt); }
     drawParts(c); weatherFx(dt);
     // 반투명한 것들
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-3, -6);
@@ -229,10 +259,12 @@
     M.persp(proj, 0.62, asp, 0.3, 100); M.look(view, 0, d * 0.34 + 0.6, d, 0, 0.72, 0, null); M.mul(penv.vp, proj, view);
     G.begin(penv);
     if (withPed) G.draw(meshes.ped, null);
-    if (cfg.mesh) { M.trs(km, 0, cfg.y || 0, 0, t, cfg.pitch || 0, 0, cfg.s || 1); G.draw(cfg.mesh, km); return; }
-    M.trs(km, 0, 0, 0, t, 0, 0, 1); G.draw(S.kartMesh(cfg.ch, cfg.body), km);
+    if (cfg.mesh) { M.trs(km, 0, cfg.y || 0, 0, t, cfg.pitch || 0, 0, cfg.s || 1); if (cfg.outline) drawOut(cfg.mesh, km); else G.draw(cfg.mesh, km); return; }
+    M.trs(km, 0, 0, 0, t, 0, 0, 1); drawOut(S.kartMesh(cfg.ch, cfg.body), km);
     var wm0 = S.wheelMesh(cfg.wheel);
-    for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], 0, t * 2, 0, 1); M.mul(wm, km, tm); G.draw(wm0, wm); }
+    for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], 0, t * 2, 0, 1); M.mul(wm, km, tm); drawOut(wm0, wm); }
+    CA.up = Math.abs(Math.sin(t * 4)) * 0.05; CA.yaw = Math.sin(t * 1.3) * 0.3; CA.pitch = 0; CA.roll = Math.sin(t * 2.1) * 0.08; CA.sy = 1 + Math.sin(t * 4) * 0.025; CA.sx = 1 / Math.sqrt(CA.sy);
+    drawChar(cfg.ch, km, t, CA);
   }
   S.preview = function (cfg, rect, cw, ch, dpr, t) {
     var gl = G.gl; gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

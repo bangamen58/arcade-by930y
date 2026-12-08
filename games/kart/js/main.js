@@ -24,7 +24,7 @@
     else if (ev === 'go') { H.count('출발!'); A.sfx('go'); H.tip(''); }
     else if (ev === 'over') Gm.overT = 0.01;
     if (!mine) { if (ev === 'hit' && hu && a === 'top' && Math.hypot(k.x - hu.x, k.z - hu.z) < 40) A.sfx('hit'); return; }
-    if (ev === 'lap') { if (a >= 1 && a < race.laps - 1) { H.msg(a + 1 + '바퀴째!'); A.sfx('lap'); } else if (a === race.laps - 1 && a > 0) { H.msg('마지막 바퀴!', 2.2); A.sfx('final'); } }
+    if (ev === 'lap') { if (a >= 1 && a < race.laps - 1) { H.msg(a + 1 + '바퀴째!'); A.sfx('lap'); } else if (a === race.laps - 1 && a > 0) { H.msg('마지막 바퀴!', 2.2); A.sfx('final'); if (k && k.human) A.tempo(1.14); } }
     else if (ev === 'finish') { H.msg(race.karts.length > 1 ? '골인! ' + a + '등' : '골인!', 3); A.sfx('finish'); S.cam.mode = 'orbit'; }
     else if (ev === 'hit') { H.msg(HITMSG[a] || '앗!', 1); A.sfx('hit'); S.cam.shake = 0.5; }
     else if (ev === 'rocket') { H.msg('로켓 출발!', 1.2); A.sfx('rocket'); }

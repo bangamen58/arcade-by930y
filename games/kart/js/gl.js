@@ -143,8 +143,8 @@
 
   // ---------- WebGL ----------
   var G = K.G = { gl: null, ok: false };
-  var VS = 'attribute vec3 aP,aN,aC;uniform mat4 uVP,uM;uniform vec3 uL,uTint,uFogC,uAdd;uniform vec4 uLit;uniform vec2 uFog;varying vec3 vC;varying float vF;' +
-    'void main(){vec4 w=uM*vec4(aP,1.);float nl=dot(aN,aN);vec3 n=normalize(mat3(uM)*aN+vec3(0.,1e-6,0.));float d=dot(n,uL)*.5+.5;' +
+  var VS = 'attribute vec3 aP,aN,aC;uniform mat4 uVP,uM;uniform vec3 uL,uTint,uFogC,uAdd;uniform vec4 uLit;uniform vec2 uFog;uniform float uOut;varying vec3 vC;varying float vF;' +
+    'void main(){vec4 w=uM*vec4(aP+aN*uOut,1.);float nl=dot(aN,aN);vec3 n=normalize(mat3(uM)*aN+vec3(0.,1e-6,0.));float d=dot(n,uL)*.5+.5;' +
     'float l=nl<.01?uLit.z:uLit.x*.84+uLit.y*.8*d*d+max(n.y,0.)*.05;vC=aC*uTint*l+uAdd;gl_Position=uVP*w;vF=clamp((gl_Position.w-uFog.x)/(uFog.y-uFog.x),0.,1.)*uLit.w;}';
   var FS = 'precision mediump float;uniform vec3 uFogC;uniform float uA;varying vec3 vC;varying float vF;void main(){gl_FragColor=vec4(mix(vC,uFogC,vF),uA);}';
   var PVS = 'attribute vec3 aP;attribute vec2 aU;attribute vec4 aC;uniform mat4 uVP;varying vec2 vU;varying vec4 vC;void main(){vU=aU;vC=aC;gl_Position=uVP*vec4(aP,1.);}';
@@ -197,7 +197,7 @@
     gl.uniformMatrix4fv(u.uM, false, mat || ID);
     gl.uniform3fv(u.uTint, o.tint || G.W3); gl.uniform3fv(u.uAdd, o.add || G.Z3);
     gl.uniform4f(u.uLit, o.flat ? 1 : e.amb, o.flat ? 0 : e.dif, o.unlit === undefined ? 1 : o.unlit, o.nofog ? 0 : 1);
-    gl.uniform1f(u.uA, o.alpha === undefined ? 1 : o.alpha);
+    gl.uniform1f(u.uA, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(u.uOut, o.out || 0);
     gl.drawArrays(gl.TRIANGLES, 0, m.n);
   };
   G.NO = {}; G.W3 = [1, 1, 1]; G.Z3 = [0, 0, 0];
