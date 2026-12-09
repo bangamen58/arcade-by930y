@@ -273,3 +273,11 @@ button.main:active, button.alt:active { transform: translateY(3px); box-shadow: 
   #bJump { width: 84px; height: 84px; }
   #bDash { right: calc(104px + var(--sr)); width: 62px; height: 62px; }
 }
+
+/* 작은 화면: 첫 화면 판이 넘치면 판 안에서 굴린다 */
+.panel.home { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+@media (max-height: 520px) and (max-width: 420px) {
+  .panel.home { gap: 6px; padding: 12px; }
+  .panel.home button.main, .panel.home button.alt { min-height: 42px; }
+  .panel.home button.ghost { min-height: 38px; }
+}

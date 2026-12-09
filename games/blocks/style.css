@@ -141,8 +141,8 @@ body.free #bFly { display: block; }
 
 /* 세계 고르기 — 하늘과 해, 구름, 블록 무늬 땅 */
 #menu {
-  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  padding: calc(54px + var(--st)) 12px calc(10px + var(--sb)); overflow: hidden;
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px;
+  padding: calc(54px + var(--st)) 12px calc(10px + var(--sb)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
   background:
     radial-gradient(circle at 84% 16%, #fff6b0 0, #ffe14a 34px, rgba(255, 225, 74, .35) 36px, rgba(255, 225, 74, 0) 90px),
     radial-gradient(ellipse 70px 22px at 18% 20%, #fff 98%, transparent), radial-gradient(ellipse 42px 20px at 22% 16%, #fff 98%, transparent),
