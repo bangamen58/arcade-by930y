@@ -136,6 +136,47 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 }
 .chip:empty { display: none; }
 
+/* ---- 꾸밈: 크기는 그대로 두고 색·깊이·그린 캐릭터만 더한다 ---- */
+.scr { background:
+  radial-gradient(circle at 18% 12%, rgba(255, 255, 255, .2), transparent 42%),
+  radial-gradient(circle at 88% 92%, rgba(255, 240, 150, .16), transparent 40%),
+  radial-gradient(rgba(255, 255, 255, .1) 2px, transparent 2.6px) 0 0 / 26px 26px,
+  linear-gradient(160deg, #5a49b8, #2f8fd8 70%, #36c2b4); }
+.bar h1 { text-shadow: 0 2px 0 rgba(30, 20, 50, .45), 0 0 12px rgba(255, 255, 255, .25); letter-spacing: .5px; }
+.chip { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 rgba(30, 20, 50, .25); }
+.ch { display: flex; align-items: center; justify-content: center; overflow: visible;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(30, 20, 50, .16); }
+.ch.on { background: radial-gradient(circle at 50% 30%, #fff, #fff1bf); box-shadow: 0 0 0 3px #ffd23f, inset 0 -3px 0 rgba(201, 143, 0, .28), 0 4px 8px rgba(30, 20, 50, .3); }
+canvas.pt { position: static; display: block; cursor: inherit; pointer-events: none; flex: none; }
+.ch canvas.pt { width: min(44px, 100%); height: auto; aspect-ratio: 1; margin-top: -3px; }
+.ch.on canvas.pt { animation: ptbob .7s ease-in-out infinite alternate; }
+@keyframes ptbob { from { transform: translateY(1px); } to { transform: translateY(-3px) scale(1.04); } }
+.detail { background: linear-gradient(180deg, #fff, #f1ecff); box-shadow: inset 0 0 0 2px #fff, 0 4px 0 rgba(30, 20, 50, .2), 0 8px 16px rgba(30, 20, 50, .18); }
+.dh .big { position: relative; width: 1.3em; height: 1em; flex: none; }
+.dh .big::before { content: ""; position: absolute; left: 0; top: -.14em; width: 1.3em; height: 1.3em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9f1ff, #8fd0ff 70%, #6ab7f5); box-shadow: inset 0 -3px 0 rgba(30, 80, 160, .2), 0 0 0 2px #fff, 0 2px 5px rgba(30, 20, 50, .25); }
+.dh .big canvas.pt { position: absolute; left: -.06em; top: -.28em; width: 1.42em; height: 1.42em; animation: ptbob .9s ease-in-out infinite alternate; }
+.up { background: linear-gradient(180deg, #ffc94f, #ffa41c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -3px 0 rgba(160, 90, 0, .3); }
+.up:disabled { background: #e6e2ee; box-shadow: inset 0 -3px 0 rgba(30, 20, 50, .08); }
+.opt { background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .15)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(30, 20, 50, .16); }
+.opt.on { background: linear-gradient(180deg, #fff, #fff1bf); box-shadow: 0 0 0 3px #ffd23f, inset 0 -3px 0 rgba(201, 143, 0, .28), 0 4px 8px rgba(30, 20, 50, .25); }
+.ib { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.go { background: linear-gradient(180deg, #ffe680, #ffc41e); box-shadow: 0 4px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .6); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.go:active { box-shadow: 0 1px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .6); }
+.go canvas.pt { display: inline-block; width: 40px; height: 40px; vertical-align: middle; margin: -12px 4px -8px 0; }
+.go span { vertical-align: middle; }
+.go.wait { background: rgba(255, 255, 255, .28); box-shadow: none; text-shadow: none; }
+.card { background: linear-gradient(180deg, #fff, #f4f0ff); box-shadow: inset 0 0 0 3px #fff, inset 0 -6px 0 rgba(120, 100, 200, .12), 0 10px 30px rgba(0, 0, 0, .35); }
+.card .em canvas.pt { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: middle; margin: -.2em .04em -.1em 0; }
+.rw span { box-shadow: inset 0 -3px 0 rgba(30, 20, 50, .08); }
+.btns button { box-shadow: inset 0 -3px 0 rgba(30, 20, 50, .1); }
+.btns button.main { background: linear-gradient(180deg, #ffe680, #ffc41e); box-shadow: 0 4px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .6); }
+.who canvas.pt { width: 36px; height: 36px; }
+.mrow canvas.pt { width: 26px; height: 26px; }
+.pad button { box-shadow: inset 0 -3px 0 rgba(30, 20, 50, .14); }
+.code i { box-shadow: inset 0 2px 0 rgba(30, 20, 50, .15); }
+
 /* 화면이 낮아 메뉴가 다 안 들어가면 잘리지 않고 위아래로 밀어서 볼 수 있게 한다. */
 .scr { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 /* 넘칠 때는 줄이지 말고 밀어서 보게(줄이면 캐릭터 줄이 제목 위로 겹친다) */

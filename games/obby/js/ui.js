@@ -24,8 +24,9 @@
   function hero(size) {
     var h = el('div', 'hero');
     h.style.fontSize = size + 'px';
-    if (save.use.hat) add(h, el('span', 'hat', save.use.hat));
-    add(h, el('span', 'face', save.use.skin));
+    var c = JC.R.heroIcon(save.use.skin, save.use.hat, 96);
+    c.className = 'heroc';
+    add(h, c);
     return h;
   }
   function header(title, back, right) {
@@ -92,7 +93,9 @@
         var b = btn('stage' + (rec.done ? ' done' : ''), '', function () { ui.play(wi, li); });
         var s = '';
         for (var k = 0; k < 3; k++) s += ((rec.stars || 0) >> k) & 1 ? '★' : '☆';
-        add(b, el('span', 'sn', id), el('span', 'sname', lv.name), el('span', 'ss', s), el('span', 'st', rec.done ? '⏱ ' + fmt(rec.time) : '아직'));
+        var pv = JC.R.thumb({ map: lv.map, theme: W.theme, abil: W.abil }, 104, 46);   // 작은 미리보기
+        pv.className = 'sprev';
+        add(b, pv, el('span', 'sn', id), el('span', 'sname', lv.name), el('span', 'ss', s), el('span', 'st', rec.done ? '⏱ ' + fmt(rec.time) : '아직'));
         add(grid, b);
       });
       add(p, grid);
@@ -133,7 +136,9 @@
         JC.tune([660, 880, 1320]); JC.toast(it[2] + ' 얻었다!');
         ui.shop(tab);
       });
-      add(b, el('span', 'ie', id || '🚫'), el('span', 'in', it[2]), el('span', 'ip', using ? '쓰는 중' : own ? '쓰기' : '🪙 ' + price));
+      var ic = el('span', 'ie', id || '🚫');
+      if (tab === 'skin') { ic = JC.R.heroIcon(id, '', 40); ic.className = 'iec'; }
+      add(b, ic, el('span', 'in', it[2]), el('span', 'ip', using ? '쓰는 중' : own ? '쓰기' : '🪙 ' + price));
       add(grid, b);
     });
     add(p, grid);

@@ -162,7 +162,7 @@
   G.stop = function () { G.mode = 'idle'; showPlayUi(false); touch.l = touch.r = touch.jump = touch.dash = false; paintPad(); };
   G.pause = function () { if (G.mode !== 'play') return; G.mode = 'pause'; JC.ui.pause(); };
   G.resume = function () { if (G.mode === 'pause') { G.mode = 'play'; keys = {}; } };
-  G.toCheckpoint = function () { if (!G.st) return; O.respawn(G.L, G.st); G.pv.sx = 0.3; G.pv.sy = 0.3; G.mode = 'play'; };
+  G.toCheckpoint = function () { if (!G.st) return; O.respawn(G.L, G.st); G.pv.sx = 0.3; G.pv.sy = 0.3; R.poof(G.st.x + P.W / 2, G.st.y + P.H / 2); G.mode = 'play'; };
   G.restart = function () { G.start(G.ref); };
   $('bPause').addEventListener('click', function () { G.pause(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && G.mode === 'play') G.pause(); });
@@ -197,13 +197,13 @@
           G.springT[Math.floor(st.gd > 0 ? e.y + 0.1 : e.y - 0.1) * G.L.w + Math.floor(e.x)] = G.clock;
           R.burst(e.x, e.y, '💫', 3, { up: true, v: 4, life: 0.4, size: 0.4 }); beep(260, 1000, 0.2, 'sine', 0.08); break;
         case 'dash': beep(500, 160, 0.16, 'sawtooth', 0.03); R.burst(e.x, e.y, '💨', 2, { v: 1.5, life: 0.35, g: 0, size: 0.6 }); break;
-        case 'coin': R.float(e.x, e.y - 0.3, '+1', '#e39a00'); beep(1250, 1700, 0.08, 'triangle', 0.06); break;
+        case 'coin': R.float(e.x, e.y - 0.3, '+1', '#e39a00'); R.sparkle(e.x, e.y, '#fff3b0', 4, 3); beep(1250, 1700, 0.08, 'triangle', 0.06); break;
         case 'star': R.burst(e.x, e.y, '⭐', 8, { v: 6, life: 0.7, size: 0.45 }); tune([880, 1100, 1320, 1760]); JC.toast('⭐ 별을 찾았다!'); break;
         case 'key': R.burst(e.x, e.y, '✨', 5, { v: 3, life: 0.4 }); tune([700, 1050]); JC.toast('🔑 열쇠!'); break;
         case 'door': R.burst(e.x, e.y, '#c58a4a', 10, { v: 5, life: 0.5 }); beep(300, 600, 0.2, 'square', 0.05); break;
         case 'switch': beep(st.sw ? 660 : 440, st.sw ? 880 : 330, 0.12, 'square', 0.05); R.burst(e.x, e.y, st.sw ? '#4d9dff' : '#ff5b5b', 8, { v: 4, life: 0.4 }); break;
         case 'cp':
-          G.cpPop = { i: st.cpi, t: G.clock }; R.burst(e.x, e.y, '🎉', 6, { up: true, v: 6, life: 0.7, size: 0.45 });
+          G.cpPop = { i: st.cpi, t: G.clock }; R.sparkle(e.x, e.y, '#7dffa8', 8, 5); R.burst(e.x, e.y, '🎉', 6, { up: true, v: 6, life: 0.7, size: 0.45 });
           tune([660, 880, 1100]); R.float(e.x, e.y - 1, '체크포인트!', '#1fa85a'); break;
         case 'tele': R.burst(e.x, e.y, '🌀', 4, { v: 2, life: 0.4, g: 0, size: 0.5 }); beep(900, 300, 0.2, 'sine', 0.06); break;
         case 'grav': beep(300, 900, 0.25, 'sine', 0.07); G.pv.sx = 0.8; G.pv.sy = 1.25; break;
@@ -213,6 +213,7 @@
           R.burst(e.x, e.y, '💨', 6, { v: 4, life: 0.5, g: 0, size: 0.55 }); R.float(e.x, e.y - 0.6, '퐁!', '#ff5c8a');
           beep(520, 110, 0.22, 'triangle', 0.09); G.shake = 0.25; break;
         case 'win':
+          R.confetti(e.x, e.y, 40);
           for (var q = 0; q < 5; q++) R.burst(e.x + (Math.random() - 0.5) * 4, e.y - Math.random() * 2, ['🎉', '⭐', '🎊', '✨'][q % 4], 5, { v: 8, life: 1.1, size: 0.5 });
           tune([660, 880, 990, 1320, 1760], 110); break;
       }
@@ -232,6 +233,7 @@
       G.deaths++;
       O.respawn(G.L, st);
       G.pv.sx = 0.2; G.pv.sy = 0.2;
+      R.poof(st.x + P.W / 2, st.y + P.H / 2);
     }
     if (st.won) { G.mode = 'won'; G.wonT = 0; showPlayUi(false); }
     // 꼬리 효과

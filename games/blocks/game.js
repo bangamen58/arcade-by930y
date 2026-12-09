@@ -112,12 +112,14 @@
   function overlapsPlayer(x, y) { return x + 1 > p.x - PW / 2 && x < p.x + PW / 2 && y + 1 > p.y - PH && y < p.y; }
 
   // ── 효과 ───────────────────────────────────────────
-  var COL = { grass: '#4caf50', dirt: '#8a5a3a', stone: '#8b8f98', sand: '#e8d08a', trunk: '#7a5230', log: '#8a5c34', leaves: '#3f9a3f', snowleaf: '#f4f8ff', snow: '#f4f8ff', plank: '#c89858' };
+  // col 은 색 하나 또는 색 묶음(블록 그림에서 뽑은 색). 부스러기는 200개까지만.
   function bits(x, y, col, n) {
-    for (var i = 0; i < (n || 6); i++) {
-      G.parts.push({ x: x + Math.random(), y: y + Math.random(), vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 4, life: 0.5, max: 0.5, col: col, s: 3 + Math.random() * 4 });
+    for (var i = 0; i < (n || 8) && G.parts.length < 200; i++) {
+      var c = typeof col === 'string' ? col : col[(Math.random() * col.length) | 0], life = 0.45 + Math.random() * 0.25;
+      G.parts.push({ x: x + Math.random(), y: y + Math.random(), vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 4, life: life, max: life, col: c, s: 3 + Math.random() * 5 });
     }
   }
+  function pal(key) { return BW.art.pal(key); }
   function floatText(x, y, txt, col) { G.parts.push({ x: x, y: y, vx: 0, vy: -1.6, life: 1, max: 1, txt: txt, col: col }); }
   G.floatText = floatText;
 
@@ -166,13 +168,14 @@
     if (!forced && k && !G.canAdd(k, 1)) { warn('가방이 가득 찼어요!'); return false; }
     removeTile(x, y);
     give(k, x, y);
-    bits(x, y, COL[b.key] || '#b0b0b0');
+    bits(x, y, pal(b.key));
+    R.onBreak(x, y, b, G.free ? null : k);
     if (G.bed && G.bed[0] === x && G.bed[1] === y) G.bed = null;
     if (b.key === 'trunk') fell(x, y);
     if (b.key === 'door' || b.key === 'door_open') {     // 문은 위아래 붙은 칸이 같이 떨어진다
       [-1, 1].forEach(function (d) {
         var yy = y + d, bb = B[world.get(x, yy)];
-        if (bb.key === 'door' || bb.key === 'door_open') { removeTile(x, yy); bits(x, yy, '#b8813f'); }
+        if (bb.key === 'door' || bb.key === 'door_open') { removeTile(x, yy); bits(x, yy, pal('door')); }
       });
     }
     if (B[world.get(x, y - 1)].plant) breakBlock(x, y - 1, true);
@@ -181,13 +184,13 @@
   // 나무 줄기를 캐면 위쪽 줄기도 같이 쓰러지고, 줄기를 잃은 잎은 사라진다
   function fell(x, y) {
     var yy = y - 1, top = y, lx, ly, dx, dy, near, id;
-    while (world.get(x, yy) === ID.trunk) { removeTile(x, yy); give('log', x, yy); bits(x, yy, COL.trunk, 3); top = yy; yy--; }
+    while (world.get(x, yy) === ID.trunk) { removeTile(x, yy); give('log', x, yy); bits(x, yy, pal('trunk'), 3); top = yy; yy--; }
     for (ly = top - 4; ly <= y; ly++) for (lx = x - 3; lx <= x + 3; lx++) {
       id = world.get(lx, ly);
       if (id !== ID.leaves && id !== ID.snowleaf) continue;
       near = false;
       for (dy = -2; dy <= 3 && !near; dy++) for (dx = -2; dx <= 2; dx++) if (world.get(lx + dx, ly + dy) === ID.trunk) { near = true; break; }
-      if (!near) { removeTile(lx, ly); give(dropsOf(B[id]), lx, ly); bits(lx, ly, COL[B[id].key], 2); }
+      if (!near) { removeTile(lx, ly); give(dropsOf(B[id]), lx, ly); bits(lx, ly, pal(B[id].key), 3); }
     }
     snd(120, 0.3, 'sawtooth', 0.05);
   }
@@ -206,6 +209,7 @@
       if (!near) { warn('다른 블록 옆에 붙여서 놓아요.'); return false; }
     }
     world.set(x, y, b.id);
+    R.onPlace(x, y, b);
     if (b.key === 'chest') world.chests[y * world.W + x] = [];
     if (b.key === 'door' && world.get(x, y - 1) === 0 && !overlapsPlayer(x, y - 1)) world.set(x, y - 1, b.id);
     takeSel();

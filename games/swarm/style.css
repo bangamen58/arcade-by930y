@@ -205,6 +205,46 @@ canvas.ic { width: 48px; height: 48px; flex: none; display: block; }
   .pi { min-height: 48px; }
 }
 
+/* ---- 꾸밈 (크기·자리는 건드리지 않고 빛깔·그림자만) ---- */
+.scr { background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, .5) 0 1.6px, transparent 2.6px) 0 0 / 90px 90px,
+    radial-gradient(circle at 70% 60%, rgba(255, 240, 180, .4) 0 1.2px, transparent 2.2px) 0 0 / 130px 110px,
+    radial-gradient(circle at 45% 35%, rgba(190, 220, 255, .35) 0 1px, transparent 2px) 0 0 / 57px 71px,
+    radial-gradient(ellipse 70% 40% at 80% 0%, rgba(120, 200, 255, .28), transparent 70%),
+    radial-gradient(ellipse 80% 45% at 10% 100%, rgba(255, 150, 120, .35), transparent 70%),
+    linear-gradient(165deg, #2a2378, #5a49b8 45%, #c0568f 85%, #f08a6a); }
+.bar h1 { background: linear-gradient(180deg, #fff 30%, #ffe27a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 2px 0 rgba(40, 20, 90, .55)); }
+.chip { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), 0 2px 0 rgba(0, 0, 0, .18); }
+.hb { background: radial-gradient(ellipse 60% 26% at 50% 86%, rgba(30, 20, 70, .32), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .14)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .28), 0 3px 0 rgba(30, 20, 70, .25); }
+.hb.on { background: radial-gradient(ellipse 60% 26% at 50% 86%, rgba(90, 73, 184, .22), transparent 70%), radial-gradient(circle at 50% 40%, #fff 30%, #fff3c2); box-shadow: 0 0 0 3px #ffd23f, 0 0 14px 3px rgba(255, 210, 63, .7); }
+.detail { background: linear-gradient(180deg, #fff, #f3eeff); box-shadow: 0 4px 0 rgba(30, 20, 70, .28), inset 0 0 0 2px rgba(255, 255, 255, .9); }
+.detail > canvas { background: radial-gradient(circle at 50% 45%, #fff6c9, #ffe1ef 60%, rgba(255, 225, 239, 0) 72%); border-radius: 50%; }
+.opt { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .14)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .26), 0 3px 0 rgba(30, 20, 70, .25); }
+.opt.on { background: linear-gradient(180deg, #fff, #fff3c2); box-shadow: 0 0 0 3px #ffd23f, 0 0 12px 2px rgba(255, 210, 63, .6); }
+.opt.stage i { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .12); }
+.ib { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), 0 3px 0 rgba(0, 0, 0, .22); }
+.go { background: linear-gradient(180deg, #ffe878, #ffd23f 55%, #ffb820); box-shadow: 0 4px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 16px rgba(255, 210, 63, .55); text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
+.go:active { box-shadow: 0 1px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .7); }
+.go:disabled { background: #b9b2cc; box-shadow: 0 4px 0 #8d85a3; text-shadow: none; }
+.it { box-shadow: 0 3px 0 rgba(30, 20, 70, .22); }
+.hchip { background: linear-gradient(180deg, rgba(60, 45, 110, .78), rgba(30, 20, 50, .78)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .25), 0 2px 0 rgba(0, 0, 0, .22); text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+.hchip.gold { box-shadow: inset 0 0 0 1.5px rgba(255, 226, 122, .55), 0 2px 0 rgba(0, 0, 0, .22); }
+#xpbar { box-shadow: 0 2px 0 rgba(0, 0, 0, .22), 0 0 8px rgba(140, 200, 255, .45); position: relative; }
+#xpfill { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, #5ad0ff, #8f9dff 55%, #d98bff); box-shadow: 0 0 6px #b9e6ff; }
+#pauseb { background: linear-gradient(180deg, #fff, #e6defa); box-shadow: 0 3px 0 rgba(30, 20, 70, .35), inset 0 0 0 1.5px #fff; }
+#banner { box-shadow: 0 4px 0 rgba(0, 0, 0, .25), inset 0 0 0 2px rgba(255, 255, 255, .25); }
+#lvup { background: repeating-conic-gradient(from 0deg at 50% 42%, rgba(255, 235, 150, .09) 0 9deg, transparent 9deg 18deg), radial-gradient(circle at 50% 42%, rgba(120, 90, 200, .5), rgba(30, 18, 64, .78) 62%); }
+.lvbox h2 { text-shadow: 0 3px 0 #6a3200, 0 0 14px rgba(255, 200, 90, .5); }
+.cd { background: linear-gradient(180deg, #fff, #f4efff); box-shadow: 0 5px 0 rgba(30, 20, 70, .4), inset 0 0 0 2px #fff, inset 0 0 0 3.5px rgba(123, 108, 246, .28); }
+.cd.new { box-shadow: 0 5px 0 rgba(30, 20, 70, .4), inset 0 0 0 2px #fff, inset 0 0 0 3.5px rgba(60, 190, 110, .45); }
+.cd.evo { background: linear-gradient(120deg, #fff6c2, #ffd9ec, #d6f0ff); box-shadow: 0 0 0 3px #ffd23f, 0 0 18px 4px rgba(255, 210, 63, .75), 0 5px 0 rgba(0, 0, 0, .25); }
+.cd canvas.ic, .cicon canvas.ic { filter: drop-shadow(0 3px 0 rgba(40, 20, 90, .3)); }
+.card { background: linear-gradient(180deg, #fff, #f6f1ff); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(123, 108, 246, .22); }
+.card h2 { color: #4a35b0; }
+.btns button.main { background: linear-gradient(180deg, #ffe878, #ffd23f 55%, #ffb820); box-shadow: 0 4px 0 #c98f00, inset 0 2px 0 rgba(255, 255, 255, .7); }
+.rrows div { box-shadow: inset 0 -2px 0 rgba(90, 73, 184, .12); }
+.rrows div.hl { background: linear-gradient(180deg, #fff6cf, #ffe9a0); }
+
 /* 화면이 낮아 메뉴가 다 안 들어가면 잘리지 않고 위아래로 밀어서 볼 수 있게 한다. */
 .scr { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 #menu > * { flex-shrink: 0; }

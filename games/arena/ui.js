@@ -56,7 +56,7 @@
     A.CHARS.forEach(function (ch) {
       var open = A.isOpen(ch), b = el('button', 'ch' + (ch.id === viewChar ? ' on' : '') + (open ? '' : ' lock'));
       b.type = 'button';
-      b.appendChild(el('span', 'e', ch.emoji));
+      b.appendChild(R.pic(ch.emoji, 'e', 48));
       if (!open) b.appendChild(el('span', 'lk', '🔒'));
       b.setAttribute('aria-label', ch.name);
       b.addEventListener('click', function () { viewChar = ch.id; if (open) { S.char = ch.id; A.storeSave(); } beep(600, 0.05, 'triangle'); drawMenu(); });
@@ -66,7 +66,8 @@
     var ch = A.charById(viewChar), open = A.isOpen(ch), lv = A.levelOf(ch.id), m = A.levelMul(lv);
     var d = $('detail'); d.textContent = '';
     var head = el('div', 'dh');
-    head.appendChild(el('div', 'big', ch.emoji));
+    var pic = el('div', 'big'); pic.appendChild(R.pic(ch.emoji, 'e', 72));
+    head.appendChild(pic);
     var hv = el('div', 'dn');
     hv.appendChild(el('b', '', ch.name + (open ? '  Lv.' + lv : '')));
     hv.appendChild(el('span', '', '❤️ ' + Math.round(ch.hp * m) + '   👟 ' + speedWord(ch.speed)));
@@ -106,7 +107,7 @@
     $('mpb').classList.toggle('off', !mpOk);
     $('mpbText').textContent = mpOk ? '방을 만들거나 방 번호로 들어가요' : '아직 준비 중이에요';
     var sel = A.charById(S.char);
-    $('go').textContent = sel.emoji + ' ' + sel.name + ' 출발!';
+    $('go').textContent = ''; $('go').appendChild(R.pic(sel.emoji, 'e', 40)); $('go').appendChild(el('span', '', sel.name + ' 출발!'));
   }
 
   function showMenu() {
@@ -143,7 +144,7 @@
       title = res.win ? '우리 팀 승리!' : res.draw ? '비겼어요' : '아쉬워요';
       text = res.win ? '보석을 잘 지켰어요!' : res.draw ? '보석 수가 같았어요.' : '보석을 든 상대를 먼저 노려 봐요.';
     }
-    $('rEmoji').textContent = emoji; $('rTitle').textContent = title;
+    $('rEmoji').textContent = emoji; $('rEmoji').insertBefore(R.pic(A.charById(S.char).emoji, 'e', 64), $('rEmoji').firstChild); $('rTitle').textContent = title;
     $('rText').textContent = text + '  상대를 ' + res.kills + '번 퐁!';
     $('rTr').textContent = '+' + rw.trophies; $('rCo').textContent = '+' + rw.coins;
     var news = A.CHARS.filter(function (c) { return c.unlock > before && c.unlock <= S.trophies; });

@@ -88,7 +88,7 @@
       if (e.k === 'built') {
         var b = e.b, w = V.BLD[b.t].w;
         b._pop = R.time + 0.6;
-        R.puff(b.x + w / 2, b.y + w / 2, 0.4, 10); R.stars(b.x + w / 2, b.y + w / 2, 1, 6);
+        R.puff(b.x + w / 2, b.y + w / 2, 0.4, 10); R.stars(b.x + w / 2, b.y + w / 2, 1, 6); R.sparkRing(b.x + w / 2, b.y + w / 2, w);
         R.text(b.x + w / 2, b.y + w / 2, w === 3 ? 3 : 2.2, b.lv === 1 ? '완성!' : b.lv + '레벨!', '#fff3a8', 17);
         V.Sfx.tune(['done', 'star'], 130);
         UI.toast(V.BLD[b.t].name + (b.lv === 1 ? ' 완성!' : ' ' + b.lv + '레벨 완성!'), true);

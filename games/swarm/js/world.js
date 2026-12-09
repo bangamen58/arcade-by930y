@@ -250,6 +250,7 @@
   function kill(e, w) {
     if (e.dead) return;
     e.dead = true;
+    if (W.onKill) W.onKill(e);   // 그리기 쪽 꾸밈(퐁 연기)만 알린다. 게임 계산에는 쓰지 않는다
     const p = W.p, d = e.d;
     W.kills++;
     const cx = SW.Save.data.codex.en; cx[d.id] = (cx[d.id] || 0) + 1;

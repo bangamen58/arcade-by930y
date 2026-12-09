@@ -196,7 +196,7 @@
   }
   function who(emoji, name, state, cls) {
     var c = el('div', 'who ' + (cls || ''));
-    c.appendChild(el('span', 'e', emoji));
+    c.appendChild(R.pic(emoji, 'e', 44));
     var d = el('div');
     d.appendChild(el('b', '', name)); d.appendChild(el('small', '', state));
     c.appendChild(d);
@@ -218,7 +218,7 @@
     var cs = $('mpChars'); cs.textContent = '';
     A.CHARS.forEach(function (ch) {
       var open = A.isOpen(ch), b = el('button', 'ch' + (ch.id === s.char ? ' on' : '') + (open ? '' : ' lock')); b.type = 'button';
-      b.appendChild(el('span', 'e', ch.emoji));
+      b.appendChild(R.pic(ch.emoji, 'e', 48));
       if (!open) b.appendChild(el('span', 'lk', '🔒'));
       b.disabled = !open || (!host && Rm.ready);
       b.addEventListener('click', function () { s.char = ch.id; A.storeSave(); A.UI.beep(600, 0.05, 'triangle'); changed(); });
@@ -580,7 +580,7 @@
     var rows = $('mRows'); rows.textContent = '';
     W.humans.forEach(function (f) {
       var row = el('div', 'mrow' + (f === me ? ' me' : ''));
-      row.appendChild(el('span', 'e', f.ch.emoji));
+      row.appendChild(R.pic(f.ch.emoji, 'e', 36));
       var isGuest = Ss.role === 'h' ? f !== me : f === me;
       row.appendChild(el('b', '', (f === me ? myName() + ' (나)' : peerName()) + (isGuest && res.lost ? ' · 끊김' : '')));
       var sc = W.mode === 'survival' ? res.rk[f.id] + '등 · 퐁 ' + res.kl[f.id] + '번'

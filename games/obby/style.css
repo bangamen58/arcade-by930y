@@ -194,6 +194,53 @@ input.name { width: 100%; height: 44px; border: 2px solid #d9d1f0; border-radius
 }
 .toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
+/* ── 꾸밈 (크기는 그대로, 색·입체감만) ── */
+.panel, .card {
+  background: linear-gradient(180deg, #ffffff 0%, #fff7fb 100%); border: 3px solid #fff;
+  box-shadow: 0 0 0 3px rgba(255, 143, 177, .35), 0 12px 0 rgba(90, 60, 130, .18), 0 18px 34px rgba(40, 20, 80, .3);
+}
+.hud, .pausebtn {
+  background: linear-gradient(180deg, #ffffff, #f1ecff); border: 2px solid #fff;
+  box-shadow: 0 3px 0 rgba(90, 60, 130, .25), 0 5px 10px rgba(0, 0, 0, .18);
+}
+.hud { line-height: 40px; }
+.tip { border: 2px solid rgba(255, 255, 255, .35); box-shadow: 0 4px 0 rgba(20, 15, 40, .3); }
+button.main { background: linear-gradient(180deg, #ffa9c4 0%, #ff7fa8 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 4px 0 #d95583, 0 7px 10px rgba(217, 85, 131, .3); text-shadow: 0 1px 0 rgba(160, 40, 90, .5); }
+button.alt { background: linear-gradient(180deg, #f4f0ff 0%, #ddd5f7 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 4px 0 #bdb2e6, 0 7px 10px rgba(110, 90, 180, .2); }
+button.main:active, button.alt:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4); }
+.title {
+  color: #ff6f9c;
+  text-shadow: 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 3px 0 #fff, 0 7px 0 #e06a90, 0 11px 10px rgba(120, 30, 80, .3);
+}
+.heroc, .sprev, .iec { position: static; }
+.heroc { width: 1.3em; height: 1.5em; display: block; }
+.stats { background: #fff3c9; border-radius: 14px; padding: 3px 12px; box-shadow: inset 0 -2px 0 #f2d98a; }
+.back { background: linear-gradient(180deg, #f4f0ff, #ddd5f7); box-shadow: 0 3px 0 #bdb2e6; }
+.hright { background: #fff3c9; border-radius: 14px; padding: 4px 10px; box-shadow: inset 0 -2px 0 #f2d98a; }
+.tab { background: linear-gradient(180deg, #f6f2ff, #e6dff8); box-shadow: 0 3px 0 #cfc5ee; }
+.tab.on { background: linear-gradient(180deg, #ffe6ef, #ffc9dc); box-shadow: inset 0 0 0 3px #ff8fb1, 0 3px 0 #e06a90; }
+.stage {
+  background: linear-gradient(180deg, #ffffff, #efe9fc); border: 2px solid #fff; padding: 4px 4px 6px;
+  box-shadow: 0 0 0 2px #d9d1f0, 0 5px 0 #c3b8e8, 0 9px 12px rgba(90, 60, 150, .22);
+}
+.stage.done { background: linear-gradient(180deg, #f4fff5, #d5f5dc); box-shadow: 0 0 0 2px #a9dfb5, 0 5px 0 #8fd09e, 0 9px 12px rgba(40, 130, 70, .22); }
+.stage:active { transform: translateY(4px); box-shadow: 0 0 0 2px #d9d1f0; }
+.sprev { width: 100%; height: 44px; object-fit: cover; object-position: 22% 60%; border-radius: 11px; display: block; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); margin-bottom: 2px; flex: none; }
+.sn { background: #6c5fc7; color: #fff; border-radius: 10px; padding: 0 9px; font-size: 14px; line-height: 20px; margin-top: -14px; border: 2px solid #fff; position: relative; }
+.stage.done .sn { background: #2fae62; }
+.ss { text-shadow: 0 1px 0 #b87a00; }
+.item { background: linear-gradient(180deg, #ffffff, #efe9fc); box-shadow: 0 0 0 2px #d9d1f0, 0 4px 0 #c3b8e8; }
+.item.own { background: linear-gradient(180deg, #ffffff, #dff0ff); }
+.item.using { background: linear-gradient(180deg, #fff6cf, #ffe08a); box-shadow: inset 0 0 0 3px #f2b600, 0 4px 0 #d49a00; }
+.iec { width: 39px; height: 45px; display: block; }
+.rtitle { text-shadow: 0 2px 0 #fff, 0 5px 0 #ffd0e0; }
+.rstars span.got { filter: drop-shadow(0 3px 0 #d49a00); }
+.rline { background: linear-gradient(180deg, #faf8ff, #eee9fb); box-shadow: inset 0 -2px 0 #ddd5f3; }
+#pad, #bJump, #bDash { border: 3px solid rgba(255, 255, 255, .75); }
+#bJump { background: radial-gradient(circle at 35% 28%, rgba(255, 190, 212, .92), rgba(255, 120, 165, .86) 70%); box-shadow: inset 0 -5px 0 rgba(200, 60, 110, .35), 0 4px 10px rgba(0, 0, 0, .25); text-shadow: 0 2px 0 rgba(160, 40, 90, .5); }
+#bDash { background: radial-gradient(circle at 35% 28%, rgba(180, 225, 255, .92), rgba(95, 170, 250, .86) 70%); box-shadow: inset 0 -4px 0 rgba(40, 100, 190, .35), 0 4px 10px rgba(0, 0, 0, .25); }
+#pad { background: linear-gradient(180deg, rgba(255, 255, 255, .68), rgba(230, 224, 250, .55)); box-shadow: inset 0 -5px 0 rgba(90, 70, 150, .18), 0 4px 10px rgba(0, 0, 0, .25); }
+
 /* 가로로 눕힌 폰처럼 낮은 화면 */
 @media (orientation: landscape) and (max-height: 520px) {
   .panel { padding: 10px 14px; gap: 6px; }

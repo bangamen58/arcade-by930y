@@ -132,6 +132,8 @@ def littlejs():
         os.makedirs(dst, exist_ok=True)
         for f in os.listdir(src):
             p = os.path.join(src, f)
+            if f == "game.js" and os.path.isfile(os.path.join(dst, f)) and "arcade-art" in read(os.path.join(dst, f)):
+                continue  # 그림을 우리가 다시 그린 파일은 원본으로 덮어쓰지 않는다
             if f.endswith(".js"):
                 t = read(p)
                 t = t.replace("'../../dist/littlejs.esm.js'", "'../littlejs/littlejs.esm.min.js'")
@@ -162,12 +164,23 @@ html,body{margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none;ba
     print("[OK] littlejs breakout, match")
 
 
+def pic(gid, emoji):
+    """카드 그림: thumbs/<게임>.webp (tools/make_thumbs.py 가 실제 게임 화면을 찍어 만든다) 가 있으면 그것, 없으면 이모지."""
+    if os.path.isfile(os.path.join(ROOT, "thumbs", gid + ".webp")):
+        return '<img class="th" src="thumbs/%s.webp?v=%s" alt="" loading="eager" decoding="async"><span class="shine"></span>' % (gid, V)
+    return '<span class="e">%s</span>' % emoji
+
+
+def pic_cls(gid):
+    return " pic" if os.path.isfile(os.path.join(ROOT, "thumbs", gid + ".webp")) else ""
+
+
 def launcher():
     cards = []
     for gid, name, emoji, desc, kind, bg, board, origin in LIST:
-        cards.append('    <a class="g k-%s" href="games/%s/index.html?v=%s"><span class="e">%s</span><b>%s</b><small>%s</small><i>%s</i></a>'
-                     % ({"슈팅": "a", "퍼즐": "b", "순발력": "c", "기억력": "d"}[kind], gid, V, emoji, name, desc, kind))
-    big = ['    <a class="g big" href="games/%s/index.html?v=%s"><span class="e">%s</span><b>%s</b><small>%s</small></a>' % (gid, V, emoji, name, desc)
+        cards.append('    <a class="g k-%s%s" href="games/%s/index.html?v=%s">%s<b>%s</b><small>%s</small><i>%s</i></a>'
+                     % ({"슈팅": "a", "퍼즐": "b", "순발력": "c", "기억력": "d"}[kind], pic_cls(gid), gid, V, pic(gid, emoji), name, desc, kind))
+    big = ['    <a class="g big%s" href="games/%s/index.html?v=%s">%s<b>%s</b><small>%s</small></a>' % (pic_cls(gid), gid, V, pic(gid, emoji), name, desc)
            for gid, name, emoji, desc, ready in BIG if ready and os.path.isfile(os.path.join(GAMES, gid, "index.html"))]
     # 큰 게임이 4개 이상이면 두 줄이 되므로(가로 화면은 한 줄에 다) 구역을 키운다.
     big_cls = "sec-big rows2" if len(big) > 3 else "sec-big"
@@ -187,8 +200,9 @@ def launcher():
 <link rel="stylesheet" href="shared/home.css?v=%s">
 </head>
 <body>
+<div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <header>
-  <h1>🕹️ 미니 오락실</h1>
+  <h1><span class="joy">🕹️</span> <span class="logo">미니 오락실</span></h1>
   <p>하고 싶은 게임을 골라요</p>
   <nav id="top" hidden><button type="button" id="me" hidden></button><a href="rank.html" id="rank" hidden>🏆 등수판</a><button type="button" id="inst" hidden>📲 앱 설치</button></nav>
 </header>
