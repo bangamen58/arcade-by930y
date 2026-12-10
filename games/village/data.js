@@ -59,6 +59,9 @@
     lamp: { name: '가로등', w: 1, cat: 'deco', hp: 1, res: 'dew', cost: 60, time: 0, cnt: [2, 3, 4, 5, 6, 6, 6, 6], maxLv: 1, desc: '밤길을 밝혀 줘요.' },
     flag: { name: '왕국 깃발', w: 1, cat: 'deco', hp: 1, res: 'dew', cost: 80, time: 0, cnt: [1, 2, 2, 3, 3, 4, 4, 4], maxLv: 1, desc: '우리 왕국 깃발이 펄럭여요.' },
     statue: { name: '황금 도토리상', w: 1, cat: 'deco', hp: 1, res: 'gem', cost: 20, time: 0, cnt: [0, 1, 1, 1, 2, 2, 2, 2], maxLv: 1, desc: '반짝반짝 자랑거리!' },
+    pinw: { name: '바람개비', w: 1, cat: 'deco', hp: 1, res: 'fruit', cost: 50, time: 0, cnt: [2, 3, 4, 4, 5, 5, 6, 6], maxLv: 1, desc: '바람이 불면 뱅글뱅글 돌아요.' },
+    snowman: { name: '눈사람', w: 1, cat: 'deco', hp: 1, res: 'dew', cost: 70, time: 0, cnt: [1, 2, 2, 3, 3, 3, 4, 4], maxLv: 1, desc: '목도리를 두른 꼬마 눈사람이에요. 녹지 않아요!' },
+    mushH: { name: '버섯 집', w: 1, cat: 'deco', hp: 1, res: 'dew', cost: 150, time: 0, cnt: [0, 1, 1, 2, 2, 2, 3, 3], maxLv: 1, desc: '빨간 버섯 지붕 아래 작은 친구가 살아요. 굴뚝에서 연기가 몽글몽글.' },
     rockO: { name: '바윗돌', w: 1, cat: 'obst', hp: 1, res: 'fruit', cost: 40, time: 0, cnt: [0, 0, 0, 0, 0, 0, 0, 0], maxLv: 1, desc: '치우면 반짝 보석이 나올지도 몰라요.' },
     bushO: { name: '덤불', w: 1, cat: 'obst', hp: 1, res: 'fruit', cost: 25, time: 0, cnt: [0, 0, 0, 0, 0, 0, 0, 0], maxLv: 1, desc: '치우면 반짝 보석이 나올지도 몰라요.' }
   };
@@ -66,7 +69,7 @@
     { name: '모으기', ids: ['farm', 'well', 'fstore', 'dstore', 'hut'] },
     { name: '병사', ids: ['barracks', 'camp', 'lab'] },
     { name: '지키기', ids: ['tower', 'cannon', 'rocket', 'bell', 'fount', 'wall', 'bomb', 'spring'] },
-    { name: '꾸미기', ids: ['flower', 'tree', 'lamp', 'flag', 'statue'] }
+    { name: '꾸미기', ids: ['flower', 'tree', 'lamp', 'flag', 'statue', 'pinw', 'snowman', 'mushH'] }
   ];
 
   // pref: any 아무 건물 / def 지키는 건물 먼저 / res 자원 건물 먼저 / wall 울타리 / heal 친구 치료
@@ -162,6 +165,47 @@
     { id: 'hq8', text: '꼬마 성 8레벨', need: 8, stat: hq, rw: { gem: 30 } },
     { id: 'star72', text: '이야기 별 72개 전부', need: 72, stat: st('storyStars'), rw: { gem: 40 } }
   ];
+
+  // 땅 무늬(테마). 보기만 바뀌고 규칙·수치는 그대로다. lock: 내 마을에서 고를 수 있게 되는 성 레벨.
+  V.THEMES = {
+    meadow: { id: 'meadow', name: '풀밭 섬', icon: '🌿', lock: 1,
+      g: ['#99d761', '#93d25c', '#83c653', '#7ec24f', '#86c955'], patch: ['rgba(255,255,150,.09)', 'rgba(20,100,40,.07)', 'rgba(120,220,90,.1)'],
+      cl: ['#b98452', '#a59c92', '#6fb347'], cr: ['#96673e', '#847c75', '#5a9c3b'], moss: 'rgba(90,160,80,.3)', edge: 'rgba(40,110,40,.16)',
+      tuft: ['rgba(50,130,40,.5)', 'rgba(200,240,130,.55)'], peb: ['#b9bec6', '#cfc8ba'], flowers: ['#ffffff', '#ffe14a', '#ffb3cf', '#c9a8ff', '#ff8f6a'], nFl: 58,
+      path: ['rgba(110,150,60,.32)', '#c7a76e', '#dbbf89'], pad: 'rgba(190,160,100,.5)', dust: '#d9cfc0',
+      sea: ['#62cdf2', '#3fb0e8', '#2c95da'], shallow: 'rgba(180,250,240,.3)', ring: 'rgba(150,245,235,.055)',
+      leaf: '#58b04a', tint: 'rgba(255,246,214,.05)', amb: 'bfly' },
+    blossom: { id: 'blossom', name: '벚꽃 동산', icon: '🌸', lock: 2,
+      g: ['#a6dd72', '#a0d86c', '#93cf63', '#8ecb5e', '#97d067'], patch: ['rgba(255,200,230,.14)', 'rgba(30,110,60,.06)', 'rgba(255,255,200,.1)'],
+      cl: ['#c08e66', '#b3a2a8', '#7cbf5a'], cr: ['#9b6f4d', '#91808a', '#66a948'], moss: 'rgba(255,170,210,.25)', edge: 'rgba(60,120,60,.14)',
+      tuft: ['rgba(60,140,60,.45)', 'rgba(230,250,170,.5)'], peb: ['#d4ccd8', '#e8dccf'], flowers: ['#ffffff', '#ffc4dc', '#ff9cc4', '#fff0f6', '#ffd6e6'], nFl: 70,
+      path: ['rgba(140,120,90,.28)', '#d6b38a', '#ecd3ab'], pad: 'rgba(215,180,140,.5)', dust: '#f0dccf',
+      sea: ['#7ad6f4', '#52bcec', '#3a9edc'], shallow: 'rgba(200,250,245,.32)', ring: 'rgba(170,240,240,.06)',
+      leaf: '#ffb0cf', tint: 'rgba(255,214,232,.07)', amb: 'petal' },
+    autumn: { id: 'autumn', name: '단풍 숲', icon: '🍁', lock: 3,
+      g: ['#c6c25e', '#bfbb57', '#b3ab4c', '#aea647', '#b8b252'], patch: ['rgba(240,140,40,.12)', 'rgba(110,70,20,.08)', 'rgba(255,220,100,.1)'],
+      cl: ['#a8703f', '#9a8d80', '#a89a3a'], cr: ['#875630', '#7c7066', '#8e8030'], moss: 'rgba(200,120,40,.28)', edge: 'rgba(110,80,30,.18)',
+      tuft: ['rgba(140,110,30,.5)', 'rgba(250,220,120,.5)'], peb: ['#b8aca0', '#d1c2a8'], flowers: ['#ffe14a', '#ff9a3a', '#ffffff', '#e8603a', '#ffcf6a'], nFl: 26,
+      path: ['rgba(120,90,40,.3)', '#c09a64', '#d8b886'], pad: 'rgba(170,130,80,.5)', dust: '#d9c3a0',
+      sea: ['#5cc4da', '#3aa4cc', '#2a86ba'], shallow: 'rgba(170,240,225,.28)', ring: 'rgba(140,230,220,.05)',
+      leaf: '#f08a2c', tint: 'rgba(255,190,110,.08)', amb: 'leaf' },
+    desert: { id: 'desert', name: '모래 오아시스', icon: '🏜️', lock: 4,
+      g: ['#f2d898', '#eed292', '#e4c27e', '#dfbc78', '#e9ca88'], patch: ['rgba(255,255,220,.14)', 'rgba(170,110,50,.08)', 'rgba(255,200,120,.1)'],
+      cl: ['#e0a860', '#d49a62', '#f0cf88'], cr: ['#c08848', '#b07e52', '#d9b470'], moss: 'rgba(255,230,170,.3)', edge: 'rgba(170,110,40,.18)',
+      tuft: ['rgba(150,130,50,.5)', 'rgba(200,180,90,.5)'], peb: ['#d9b48a', '#c99f74'], flowers: null, nFl: 0,
+      path: ['rgba(180,120,60,.22)', '#d9b077', '#e8c896'], pad: 'rgba(200,150,90,.45)', dust: '#f0d7a8',
+      sea: ['#66e0e0', '#36c2d2', '#1fa2c2'], shallow: 'rgba(200,255,235,.36)', ring: 'rgba(170,255,235,.07)',
+      leaf: '#4fb04a', tint: 'rgba(255,214,150,.08)', amb: 'sand', pond: [1.0, 7.2] },
+    snow: { id: 'snow', name: '눈꽃 마을', icon: '❄️', lock: 5,
+      g: ['#f2f7fd', '#ebf2fa', '#e0eaf5', '#dbe6f2', '#e6eef8'], patch: ['rgba(190,215,245,.22)', 'rgba(255,255,255,.4)', 'rgba(170,200,235,.14)'],
+      cl: ['#c9d8ea', '#9aa8bc', '#ffffff'], cr: ['#a9bcd4', '#7f8ea4', '#eef4fb'], moss: 'rgba(255,255,255,.45)', edge: 'rgba(120,150,200,.2)',
+      tuft: ['rgba(150,175,210,.45)', 'rgba(255,255,255,.8)'], peb: ['#aeb8c8', '#c6cfdc'], flowers: null, nFl: 0,
+      path: ['rgba(140,170,210,.22)', '#c8d4e4', '#dde6f1'], pad: 'rgba(170,190,215,.45)', dust: '#ffffff',
+      sea: ['#a8def2', '#78c2e6', '#5aa2d2'], shallow: 'rgba(230,250,255,.4)', ring: 'rgba(220,245,255,.07)',
+      leaf: '#3f8f5a', tint: 'rgba(210,230,255,.08)', amb: 'snow', pond: [24.9, 17.5] }
+  };
+  V.THEME_IDS = ['meadow', 'blossom', 'autumn', 'desert', 'snow'];
+  V.themeOf = function (id) { return V.THEMES[id] || V.THEMES.meadow; };
 
   // 씨앗으로 정해지는 난수(같은 씨앗 = 같은 결과). 습격 다시 보기에 쓴다.
   V.rng = function (seed) {

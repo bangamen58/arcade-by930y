@@ -63,6 +63,23 @@
   blk('red_block', '빨간 벽돌', { solid: 1, opaque: 1, hard: 1.8, tool: 'pick', tier: 1 });
   blk('yellow_block', '노란 벽돌', { solid: 1, opaque: 1, hard: 1.8, tool: 'pick', tier: 1 });
   blk('blue_block', '파란 벽돌', { solid: 1, opaque: 1, hard: 1.8, tool: 'pick', tier: 1 });
+  // ── 새 땅 (꽃동산·버섯 숲·야자 섬·단풍 숲)과 꾸미기 블록. 저장 번호가 바뀌지 않게 꼭 맨 뒤에만 붙인다 ──
+  blk('blossom', '꽃잎 잎사귀', { pass: 1, hard: 0.25 });
+  blk('flower_p', '분홍 꽃', { pass: 1, hard: 0.1, plant: 1 });
+  blk('moss', '이끼 땅', { solid: 1, opaque: 1, hard: 0.6, tool: 'shovel', drop: 'dirt' });
+  blk('mush_stem', '큰 버섯 기둥', { pass: 1, hard: 0.8, tool: 'axe' });
+  blk('mush_cap', '빨간 버섯 갓', { solid: 1, hard: 0.5, tool: 'axe' });
+  blk('mush_cap_b', '파란 버섯 갓', { solid: 1, hard: 0.5, tool: 'axe' });
+  blk('glowshroom', '반짝 버섯', { pass: 1, hard: 0.1, plant: 1, light: 8 });
+  blk('palm', '야자 줄기', { pass: 1, hard: 1.2, tool: 'axe', drop: 'log', noItem: 1 });
+  blk('palm_leaf', '야자잎', { pass: 1, hard: 0.25 });
+  blk('coral', '산호', { pass: 1, hard: 0.3, plant: 1 });
+  blk('maple', '단풍잎', { pass: 1, hard: 0.25 });
+  blk('pumpkin', '호박', { solid: 1, hard: 0.8, tool: 'axe' });
+  blk('crystal', '수정', { pass: 1, hard: 0.6, tool: 'pick', plant: 1, light: 6 });
+  blk('pink_block', '분홍 벽돌', { solid: 1, opaque: 1, hard: 1.8, tool: 'pick', tier: 1 });
+  blk('fence', '울타리', { pass: 1, hard: 0.6, tool: 'axe' });
+  blk('flowerpot', '화분', { pass: 1, hard: 0.2 });
 
   IT.mushroom.food = 1;
 
@@ -89,7 +106,10 @@
   item('pick_gem', '별보석 곡괭이', { tool: 'pick', tier: 4, stack: 1 });
   item('hammer', '뿅망치', { stack: 1, bonk: 3 });
 
-  BW.SPEED = [1, 2, 3.5, 5.5, 9];               // 도구 단계별 캐는 빠르기
+  // 땅 이름 (world.biome 번호 순서). 0~2 는 처음부터 있던 땅
+  BW.BIOMES = ['🌳 초록 숲', '🏜️ 모래 사막', '❄️ 눈 나라', '🌸 꽃동산', '🍄 버섯 숲', '🏝️ 야자 섬', '🍁 단풍 숲'];
+
+  BW.SPEED =[1, 2, 3.5, 5.5, 9];               // 도구 단계별 캐는 빠르기
   BW.PICK_NAME = ['', '나무 곡괭이', '돌 곡괭이', '철 곡괭이'];
 
   // 만들기 목록. at: 가까이 있어야 하는 것 (bench 작업대 / furnace 화로)
@@ -125,6 +145,9 @@
   rc('gold_block', 1, { gold: 4 }, 'bench');
   rc('gem_block', 1, { gem: 4 }, 'bench');
   rc('gold_apple', 1, { apple: 1, gold: 2 }, 'bench');
+  rc('pink_block', 4, { brick: 4, flower_p: 1 }, 'bench');
+  rc('fence', 3, { stick: 3, plank: 1 }, 'bench');
+  rc('flowerpot', 1, { brick: 1, flower_r: 1 }, 'bench');
   rc('coal', 1, { log: 2 }, 'furnace');
   rc('glass', 2, { sand: 2, coal: 1 }, 'furnace');
   rc('iron', 2, { raw_iron: 2, coal: 1 }, 'furnace');

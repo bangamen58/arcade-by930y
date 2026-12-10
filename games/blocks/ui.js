@@ -33,13 +33,14 @@
     var hot = $('hot');
     hot.textContent = '';
     for (var i = 0; i < 8; i++) (function (i) {
-      var s = G.inv[i], b = slotEl(s, i === G.sel ? 'on' : '', s && G.free ? '∞' : undefined);
+      var s = G.inv[i], b = slotEl(s, (i === G.sel ? 'on' : '') + (s && G.popKey && s.k === G.popKey ? ' pop' : ''), s && G.free ? '∞' : undefined);
       b.addEventListener('click', function () {
         G.unlock();
         if (G.sel === i && s && IT[s.k].food && !G.free) G.eat(); else { G.sel = i; G.invDirty = true; if (s) UI.toast(IT[s.k].name, 900); }
       });
       hot.appendChild(b);
     })(i);
+    G.popKey = null;
     var cur = G.inv[G.sel];
     $('bEat').classList.toggle('show', !!(cur && IT[cur.k].food && !G.free));
   }

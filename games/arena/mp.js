@@ -34,7 +34,7 @@
       state: Rm.state, game: Rm.game, t: Date.now() };
   }
   function infoObj() {
-    return { id: Net.me().id, sid: Rm.sid, name: myName(), char: S().char, lv: A.levelOf(S().char), ready: Rm.ready ? 1 : 0, state: Rm.state, t: Date.now() };
+    return { id: Net.me().id, sid: Rm.sid, name: myName(), char: S().char, lv: A.levelOf(S().char), ready: Rm.ready ? 1 : 0, state: Rm.state, mv: A.MAPS.length, t: Date.now() };
   }
   function beat() {
     if (!Rm) return;
@@ -309,7 +309,9 @@
   // ---------- 판: 방장 ----------
   function startHost() {
     var s = S(), p = Rm.peer;
-    var map = Rm.opt.map >= 0 && Rm.opt.map < A.MAPS.length ? Rm.opt.map : Math.floor(Math.random() * A.MAPS.length);
+    // 친구 기기가 옛 판(맵 3개)이면 그 친구가 아는 맵 안에서만 고른다
+    var nm = Math.min(A.MAPS.length, p && p.mv ? p.mv : 3);
+    var map = Rm.opt.map >= 0 && Rm.opt.map < nm ? Rm.opt.map : Math.floor(Math.random() * nm);
     var W = A.newWorld({ mode: Rm.opt.mode, map: map, char: A.charById(s.char), level: A.levelOf(s.char), trophies: s.trophies,
       mp: { char: A.charById(p.char), level: Math.max(1, Math.min(A.MAX_LEVEL, p.lv | 0 || 1)), name: peerName(), same: Rm.opt.same } });
     Rm.game++; Rm.state = 'play';

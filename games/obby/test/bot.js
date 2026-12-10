@@ -38,7 +38,7 @@ function flood(L, open, targets, wallsToo) {
   const w = L.w, h = L.h, d = new Int32Array(w * h).fill(-1), q = [];
   function pass(k) {
     const c = L.g[k];
-    if (c === C.BLOCK || c === C.ICE || c === C.CR || c === C.CL || c === C.SPRING || c === C.LAVA) return false;
+    if (c === C.BLOCK || c === C.ICE || c === C.CR || c === C.CL || c === C.SPRING || c === C.LAVA || c === C.BSR || c === C.BSL) return false;
     if (c === C.DOOR && !((open >> L.ix[k]) & 1)) return false;
     return true;
   }
@@ -117,10 +117,11 @@ function search(L, goal, opt) {
   }
   function keyOf(st) {
     let s = Math.floor(st.x * 4) + ',' + Math.floor(st.y * 4) + ',' + Math.round(st.vy / 5) + ',' + Math.round(st.vx / 4) + ',' +
-      ((st.onG ? 1 : 0) | (st.jumps << 1) | (st.dashOK ? 4 : 0) | (st.pj ? 8 : 0) | (st.gd > 0 ? 16 : 0) | (st.wall ? 32 : 0) | (st.sw ? 64 : 0) | (st.water ? 128 : 0) | (st.swT ? 256 : 0)) +
+      ((st.onG ? 1 : 0) | (st.jumps << 1) | (st.dashOK ? 4 : 0) | (st.pj ? 8 : 0) | (st.gd > 0 ? 16 : 0) | (st.wall ? 32 : 0) | (st.sw ? 64 : 0) | (st.water ? 128 : 0) | (st.swT ? 256 : 0) | (st.inO ? 512 : 0)) +
       ',' + st.keys + ',' + st.gotK + ',' + st.open;
     if (L.timed && dyn[Math.min(L.h - 1, Math.max(0, Math.floor(st.y))) * L.w + Math.min(L.w - 1, Math.max(0, Math.floor(st.x)))]) s += ',' + (Math.floor(st.t / 0.25) % 48);
     if (st.dashT > 0) s += 'd';
+    if (st.bst > 0) s += 'b' + st.bdir + Math.round(st.bst * 10);
     return s;
   }
   // 움직이는 장치가 가까이 있을 때만 시간까지 따져서 같은 상태인지 본다

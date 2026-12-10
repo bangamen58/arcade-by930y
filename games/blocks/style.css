@@ -76,6 +76,8 @@ body.play #ui { display: block; }
 }
 .slot.on { border-color: #7a4a00; background: linear-gradient(#ffe98a, #f2b830); box-shadow: 0 0 0 2px #ffe14a, 0 0 10px 2px rgba(255, 225, 74, .7), inset 0 0 0 2px rgba(255, 255, 255, .55), inset 0 -4px 0 rgba(160, 100, 0, .35); z-index: 1; transform: translateY(-3px); }
 .slot.pick { border-color: #0a6a9a; box-shadow: 0 0 0 3px #3cc8ff, 0 0 10px 2px rgba(60, 200, 255, .7); z-index: 1; }
+.slot.pop .ic { animation: slotpop .4s ease-out; }
+@keyframes slotpop { 0% { transform: scale(1); } 35% { transform: scale(1.35) rotate(-6deg); } 70% { transform: scale(.92); } 100% { transform: scale(1); } }
 .ic { position: absolute; inset: 6px; background: center / contain no-repeat; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .3)); }
 .slot b { position: absolute; right: 3px; bottom: 0; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 2px 2px #000; pointer-events: none; }
 

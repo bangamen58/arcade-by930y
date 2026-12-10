@@ -301,6 +301,20 @@
     var sb = h('button', 'big', '', function () { S.snd = S.snd ? 0 : 1; lab(); V.saveSoon(); V.Sfx.play('tap'); });
     function lab() { sb.textContent = S.snd ? '🔊 소리 켜짐 (누르면 꺼요)' : '🔇 소리 꺼짐 (누르면 켜요)'; }
     lab(); body.appendChild(sb);
+    // 우리 마을 땅 무늬 (보기만 바뀐다)
+    body.appendChild(h('div', 'thtl', '🎨 우리 마을 땅'));
+    var row = h('div', 'throw');
+    V.THEME_IDS.forEach(function (id) {
+      var T = V.THEMES[id], open = V.hqLv() >= T.lock, on = (S.theme || 'meadow') === id;
+      var b = h('button', 'thb' + (on ? ' on' : '') + (open ? '' : ' dim'), [h('i', null, T.icon), h('span', null, T.name), h('small', null, open ? (on ? '지금 땅' : '바꾸기') : '🔒 성 ' + T.lock + '레벨')], function () {
+        if (!open) return UI.no('꼬마 성 ' + T.lock + '레벨이 되면 열려요');
+        if (on) return;
+        S.theme = id; V.saveSoon(); V.Sfx.tune(['pop', 'star'], 90); UI.settings(); UI.toast(T.icon + ' ' + T.name + ' 땅으로 바꿨어요!');
+      });
+      b.id = 'th_' + id; b.setAttribute('aria-label', T.name);
+      row.appendChild(b);
+    });
+    body.appendChild(row);
     body.appendChild(h('button', 'big', '❓ 하는 방법', UI.help));
     var armed = false, rb = h('button', 'big dim', '🗑️ 처음부터 다시 하기', function () {
       if (!armed) { armed = true; rb.textContent = '정말요? 마을이 모두 사라져요. 한 번 더 누르면 지워요'; rb.className = 'big bad'; return; }

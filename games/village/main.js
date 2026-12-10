@@ -92,6 +92,10 @@
         R.text(b.x + w / 2, b.y + w / 2, w === 3 ? 3 : 2.2, b.lv === 1 ? '완성!' : b.lv + '레벨!', '#fff3a8', 17);
         V.Sfx.tune(['done', 'star'], 130);
         UI.toast(V.BLD[b.t].name + (b.lv === 1 ? ' 완성!' : ' ' + b.lv + '레벨 완성!'), true);
+        if (b.t === 'hq') { // 큰 일: 화면이 살짝 흔들리고 꽃가루가 펑
+          R.shake = 0.35; R.confetti(b.x + w / 2, b.y + w / 2, 3.2);
+          V.THEME_IDS.forEach(function (id) { var T = V.THEMES[id]; if (T.lock === b.lv) setTimeout(function () { if (V.mode === 'home') UI.toast('🎨 새 땅 무늬 「' + T.icon + ' ' + T.name + '」 열림! ⚙️ 설정에서 바꿔요', true); }, 2200); });
+        }
       } else if (e.k === 'trained') {
         var br = V.find('barracks');
         if (br && V.mode === 'home') { R.text(br.x + 1, br.y + 1, 2, V.TROOP[e.t].name + ' +1', '#d8ffb0', 13); V.Sfx.play('pop'); }
@@ -270,7 +274,7 @@
   }
 
   // 성능 재기(시험용): 건물 60개쯤 + 병사 60명
-  V.perf = function () {
+  V.perf = function (theme) {
     var base = V.genBase(8, { seed: 4242, dm: 1 }), B = new V.Battle(base.layout, { seed: 5 }), i, t0, n = 0;
     var army = [{ t: 'pea', n: 20, lv: 3 }, { t: 'sling', n: 14, lv: 3 }, { t: 'rock', n: 8, lv: 3 }, { t: 'wiz', n: 6, lv: 3 }, { t: 'thief', n: 6, lv: 3 }, { t: 'cloud', n: 4, lv: 3 }, { t: 'heal', n: 1, lv: 3 }, { t: 'bear', n: 1, lv: 3 }];
     var ar = V.AutoRaid(B, army, 9, 'smart');
@@ -279,7 +283,7 @@
     var units = B.units.length, blds = B.blds.length, stepMax = 0, drawMax = 0, st = 0, dr = 0;
     for (i = 0; i < 120; i++) {
       t0 = performance.now(); B.step(); var a = performance.now() - t0; st += a; if (a > stepMax) stepMax = a;
-      t0 = performance.now(); R.battleEvents(B); R.battle(0.016, B, { alpha: 1, ranges: true }); a = performance.now() - t0; dr += a; if (a > drawMax) drawMax = a; n++;
+      t0 = performance.now(); R.battleEvents(B); R.battle(0.016, B, { alpha: 1, ranges: true, theme: theme }); a = performance.now() - t0; dr += a; if (a > drawMax) drawMax = a; n++;
     }
     R.clearFx();
     return { units: units, unitsEnd: B.units.length, blds: blds, stepAvg: +(st / n).toFixed(3), stepMax: +stepMax.toFixed(2), drawAvg: +(dr / n).toFixed(3), drawMax: +drawMax.toFixed(2) };

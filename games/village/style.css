@@ -178,3 +178,13 @@ i { font-style: normal; }
 #dock { width: calc(100% - 16px); max-width: 460px; }
 .db { min-width: 0; }
 @media (max-width: 360px) { #dock { gap: 5px; } .db { font-size: 12.5px; height: 60px; } .db i:first-child { font-size: 21px; } }
+/* 땅 무늬 고르기 */
+.thtl { font-weight: 900; font-size: 14px; margin: 12px 2px 4px; }
+.throw { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.thb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; padding: 5px 4px; border-radius: 14px; background: #f3effa; box-shadow: 0 3px 0 rgba(60, 40, 120, .18); font-weight: 900; font-size: 12.5px; line-height: 1.15; color: #3a2f55; box-sizing: border-box; }
+.thb i { font-style: normal; font-size: 22px; line-height: 1.1; }
+.thb small { font-size: 11px; font-weight: 800; color: #7a6f96; }
+.thb.on { background: linear-gradient(180deg, #fff3b0, #ffd84a); box-shadow: 0 3px 0 #d0a218, 0 0 0 2px #fff inset; }
+.thb.on small { color: #8a5a00; }
+.thb.dim { opacity: .55; filter: grayscale(.6); }
+.thb:active { transform: translateY(2px); }

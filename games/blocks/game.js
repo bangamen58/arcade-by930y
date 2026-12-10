@@ -48,7 +48,7 @@
   G.add = function (k, n, src) {
     if (G.free) return 0;
     var st = IT[k].stack, i, s, m;
-    if (src) { G.stats.got[k] = (G.stats.got[k] || 0) + n; }
+    if (src) { G.stats.got[k] = (G.stats.got[k] || 0) + n; G.popKey = k; }
     for (i = 0; i < SLOTS && n > 0; i++) { s = G.inv[i]; if (s && s.k === k && s.n < st) { m = Math.min(n, st - s.n); s.n += m; n -= m; } }
     for (i = 0; i < SLOTS && n > 0; i++) { if (!G.inv[i]) { m = Math.min(n, st); G.inv[i] = { k: k, n: m }; n -= m; } }
     G.invDirty = true;
@@ -75,7 +75,7 @@
     if (G.free || !G.on) return;
     var Q = BW.quests, done = 0;
     while (G.quest < Q.length && G.questCount(Q[G.quest]) >= Q[G.quest].n) {
-      UI.celebrate(Q[G.quest].t); G.quest++; done++;
+      UI.celebrate(Q[G.quest].t); G.quest++; done++; R.confetti(p.x, p.y - 1.4); R.shake(0.6);
     }
     if (done) { tune([523, 659, 784, 1047]); if (G.quest >= Q.length) UI.toast('🏆 할 일을 모두 해냈어요! 이제 마음껏 지어 봐요.', 4000); }
     UI.quest();
@@ -132,13 +132,16 @@
     if (b.tier && tier < b.tier) return -1;
     return b.hard / BW.SPEED[tier];
   }
+  var LEAF = { leaves: 'apple', snowleaf: 'stick', blossom: 'flower_p', maple: 'apple', palm_leaf: 'stick' };
+  var TRUNK = {}; [ID.trunk, ID.palm, ID.mush_stem].forEach(function (i) { TRUNK[i] = 1; });
+  var CROWN = {}; [ID.leaves, ID.snowleaf, ID.blossom, ID.maple, ID.palm_leaf, ID.mush_cap, ID.mush_cap_b].forEach(function (i) { CROWN[i] = 1; });
   function dropsOf(b) {
     var q = Math.random();
-    if (b.key === 'leaves' || b.key === 'snowleaf') {
-      if (q < 0.12) return b.key === 'leaves' ? 'apple' : 'stick';
+    if (LEAF[b.key]) {
+      if (q < 0.12) return LEAF[b.key];
       if (q < 0.19) return 'sapling';
       if (q < 0.27) return 'stick';
-      if (q < 0.5) return 'leaves';
+      if (q < 0.5) return b.key === 'snowleaf' ? 'leaves' : b.key;
       return null;
     }
     return b.drop !== undefined ? b.drop : b.key;
@@ -171,7 +174,7 @@
     bits(x, y, pal(b.key));
     R.onBreak(x, y, b, G.free ? null : k);
     if (G.bed && G.bed[0] === x && G.bed[1] === y) G.bed = null;
-    if (b.key === 'trunk') fell(x, y);
+    if (TRUNK[id]) fell(x, y, id);
     if (b.key === 'door' || b.key === 'door_open') {     // 문은 위아래 붙은 칸이 같이 떨어진다
       [-1, 1].forEach(function (d) {
         var yy = y + d, bb = B[world.get(x, yy)];
@@ -182,17 +185,21 @@
     return true;
   }
   // 나무 줄기를 캐면 위쪽 줄기도 같이 쓰러지고, 줄기를 잃은 잎은 사라진다
-  function fell(x, y) {
-    var yy = y - 1, top = y, lx, ly, dx, dy, near, id;
-    while (world.get(x, yy) === ID.trunk) { removeTile(x, yy); give('log', x, yy); bits(x, yy, pal('trunk'), 3); top = yy; yy--; }
-    for (ly = top - 4; ly <= y; ly++) for (lx = x - 3; lx <= x + 3; lx++) {
+  function fell(x, y, tid) {
+    var yy = y - 1, top = y, lx, ly, dx, dy, near, id, n = 0, tb = B[tid];
+    for (;;) {                                                   // 야자는 꼭대기에서 한 칸 옆으로 굽는다
+      if (world.get(x, yy) !== tid) { if (tid === ID.palm && world.get(x + 1, yy) === tid) x++; else break; }
+      removeTile(x, yy); give(dropsOf(tb), x, yy); bits(x, yy, pal(tb.key), 3); top = yy; yy--; n++;
+    }
+    for (ly = top - 4; ly <= y + 1; ly++) for (lx = x - 4; lx <= x + 4; lx++) {
       id = world.get(lx, ly);
-      if (id !== ID.leaves && id !== ID.snowleaf) continue;
+      if (!CROWN[id]) continue;
       near = false;
-      for (dy = -2; dy <= 3 && !near; dy++) for (dx = -2; dx <= 2; dx++) if (world.get(lx + dx, ly + dy) === ID.trunk) { near = true; break; }
+      for (dy = -2; dy <= 3 && !near; dy++) for (dx = -2; dx <= 2; dx++) if (TRUNK[world.get(lx + dx, ly + dy)]) { near = true; break; }
       if (!near) { removeTile(lx, ly); give(dropsOf(B[id]), lx, ly); bits(lx, ly, pal(B[id].key), 3); }
     }
     snd(120, 0.3, 'sawtooth', 0.05);
+    if (n >= 2) { R.shake(0.5); floatText(x + 0.5, top - 0.6, '쿵!', '#ffe9a0'); }
   }
 
   // ── 놓기 ───────────────────────────────────────────
@@ -453,7 +460,7 @@
       else if (id === ID.sapling && Math.random() < 0.5) {
         var h = 4 + ((Math.random() * 3) | 0), free = true;
         for (var i = 1; i <= h + 1; i++) if (solid(x, y - i)) free = false;
-        if (free) { world.set(x, y, 0); world.tree(x, y + 1, world.biome[x] === 2, h, put); }
+        if (free) { world.set(x, y, 0); world.tree(x, y + 1, world.treeKind(x), h, put); R.onGrow(x, y); }
       }
     }
   }
@@ -478,9 +485,20 @@
   }
   function snapCam() { var c = camTarget(); R.cam.x = c[0]; R.cam.y = c[1]; }
 
-  var saveT = 0, nightSaid = false;
+  var saveT = 0, nightSaid = false, landNow = -1, landSaid = -1, landT = 0;
+  // 다른 땅에 들어서면 이름을 살짝 알려 준다 (잠깐 스친 곳은 말하지 않는다)
+  function landCheck(dt) {
+    var bx = Math.max(0, Math.min(world.W - 1, Math.floor(p.x))), b = world.biome[bx];
+    if (p.y > world.surf[bx] + 6) return;
+    if (b !== landNow) { landNow = b; landT = 0; }
+    landT += dt;
+    if (landT > 0.8 && landSaid !== b) {
+      if (landSaid >= 0) { UI.toast(BW.BIOMES[b] || '', 1600); snd(660, 0.1, 'triangle', 0.05); snd(880, 0.12, 'triangle', 0.05); }
+      landSaid = b;
+    }
+  }
   function update(dt) {
-    G.time += dt; calcDay();
+    G.time += dt; calcDay(); landCheck(dt);
     if (!G.free) { if (isNight() && !nightSaid) { nightSaid = true; UI.toast('🌙 밤이 됐어요. 장난꾸러기 젤리를 조심해요!', 3000); } else if (G.phase < 0.5) nightSaid = false; }
     updatePlayer(dt);
     handlePointer(dt);
@@ -509,7 +527,7 @@
     var ch = {};
     for (var k in world.chests) if (world.t[k] === ID.chest) ch[k] = packInv(world.chests[k]);
     var ok = BW.store.save(G.slot, {
-      v: 1, seed: G.seed, mode: G.mode, d: world.diffs(), inv: packInv(G.inv), sel: G.sel,
+      v: 1, gen: world.gen, seed: G.seed, mode: G.mode, d: world.diffs(), inv: packInv(G.inv), sel: G.sel,
       p: [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100], hp: p.hp, hun: p.hun, time: Math.round(G.time),
       bed: G.bed, ch: ch, q: G.quest, st: G.stats, fly: G.fly
     });
@@ -521,7 +539,7 @@
     G.slot = slot;
     if (d && d.v === 1) {
       G.seed = d.seed; G.mode = d.mode;
-      world.load(d.seed, d.d);
+      world.load(d.seed, d.d, d.gen || 1);     // gen 이 없는 옛 저장은 옛 방식 그대로 다시 만든다
       G.inv = unpackInv(d.inv, SLOTS); G.sel = d.sel || 0;
       p.x = d.p[0]; p.y = d.p[1]; p.hp = d.hp; p.hun = d.hun; G.time = d.time || 0; G.bed = d.bed || null;
       for (var k in d.ch || {}) world.chests[k] = unpackInv(d.ch[k], 16);
@@ -529,7 +547,7 @@
       G.fly = d.mode === 'free' && d.fly !== false;
     } else {
       G.seed = ((Date.now() % 1000000) * 1000 + Math.floor(Math.random() * 1000)) % 2000000000; G.mode = mode;
-      world.load(G.seed, null);
+      world.load(G.seed, null, 2);
       G.inv = unpackInv(null, SLOTS); G.sel = 0;
       p.x = world.spawn[0]; p.y = world.spawn[1]; p.hp = 10; p.hun = 10; G.time = 0.08 * DAY; G.bed = null;
       G.quest = 0; G.stats = { got: {}, made: {}, placed: {}, ate: {} };
@@ -541,7 +559,7 @@
     p.vx = p.vy = p.kb = 0; p.inv = 1; p.fallTop = p.y; p.ground = false;
     while (hits(p.x, p.y, PW, PH) && p.y > 2) p.y -= 1;   // 혹시 블록 속이면 위로
     G.mobs.length = 0; G.parts.length = 0; G.mine.p = 0; G.ptr.down = false; G.keys = {}; G.digMode = 'dig';
-    hunT = healT = starveT = 0; saveT = 0; nightSaid = false;
+    hunT = healT = starveT = 0; saveT = 0; nightSaid = false; landNow = landSaid = -1; landT = 0;
     G.on = true; G.paused = false; G.invDirty = G.hudDirty = true;
     calcDay(); snapCam();
     UI.enter();

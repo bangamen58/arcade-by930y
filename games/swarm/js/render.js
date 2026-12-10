@@ -39,12 +39,17 @@
 
   const RING = ['255,214,90', '255,255,255', '255,150,80', '140,215,255', '255,110,140'];
   // ---- 꾸밈 조각: 그리기 쪽에서만 쓰고 게임 계산과는 무관하다 (퐁 연기, 발 먼지, 레벨 업 반짝이) ----
-  const FXN = 200, rf = [];
-  let rfN = 0, lastT = -1, lastLv = 1, lastHurt = 0, dustT = 0, killBudget = 10;
+  // k: 0 연기, 1 튀는 별, 2 발 먼지, 3 반짝이, 4 고리, 5 꽃종이
+  const FXN = 280, rf = [];
+  let rfN = 0, lastT = -1, lastLv = 1, lastHurt = 0, dustT = 0, killBudget = 10, rsh = 0, trT = 0, trN = 0;
+  const trX = new Float32Array(8), trY = new Float32Array(8);
   for (let i = 0; i < FXN; i++) rf.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, max: 1, s: 1, c: 0 });
   function rfx(k, x, y, vx, vy, life, s, c) {
     if (rfN >= FXN) return;
     const f = rf[rfN++]; f.k = k; f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.t = 0; f.max = life; f.s = s; f.c = c || 0;
+  }
+  function confetti(x, y, n, spd, up) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.6); rfx(5, x, y, Math.cos(a) * v, Math.sin(a) * v * 0.7 - up * (0.6 + Math.random() * 0.6), 0.6 + Math.random() * 0.35, 0.8 + Math.random() * 0.5, (Math.random() * 5) | 0); }
   }
   W.onKill = function (e) {
     if (killBudget <= 0) return;
@@ -53,55 +58,101 @@
     killBudget--;
     rfx(0, e.x, e.y - e.r * 0.2, 0, -16, 0.4, e.boss ? 3 : e.elite ? 1.9 : 0.55 + e.r / 24, e.uid % 3);
     rfx(1, e.x, e.y - e.r * 0.3, (Math.random() - 0.5) * 40, -100, 0.44, e.boss ? 1.7 : 1, 0);
+    if (rfN < FXN - 60) confetti(e.x, e.y - e.r * 0.3, 3, 120, 90);
     if (e.boss || e.elite) {
       const n = e.boss ? 12 : 6;
       for (let i = 0; i < n; i++) { const a = i / n * TAU; rfx(0, e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r * 0.7, Math.cos(a) * 70, Math.sin(a) * 50 - 20, 0.55, 1.3, i % 3); rfx(3, e.x, e.y, Math.cos(a + 0.3) * 190, Math.sin(a + 0.3) * 190, 0.6, 1.5, 0); }
       rfx(4, e.x, e.y, 0, 0, 0.5, e.boss ? 210 : 110, 1);
+      confetti(e.x, e.y - e.r * 0.4, e.boss ? 30 : 12, e.boss ? 320 : 220, 160);
+      rsh = Math.max(rsh, e.boss ? 0.5 : 0.22);
     }
   };
   function rfxStep(dt) {
     const p = W.p;
     killBudget = 10;
+    if (rsh > 0) rsh = Math.max(0, rsh - dt);
     if (p.lv > lastLv) {
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; rfx(3, p.x + Math.cos(a) * 20, p.y - 6 + Math.sin(a) * 20, Math.cos(a) * 170, Math.sin(a) * 170, 0.6, 1.2, 0); }
       for (let i = 0; i < 6; i++) rfx(1, p.x + (i - 2.5) * 9, p.y - 10, (i - 2.5) * 22, -150 - (i % 2) * 40, 0.6, 1.3, 0);
       rfx(4, p.x, p.y, 0, 0, 0.45, 95, 0); rfx(4, p.x, p.y, 0, 0, 0.7, 165, 1);
+      confetti(p.x, p.y - 14, 22, 230, 200);
+      rsh = Math.max(rsh, 0.25);
     }
     lastLv = p.lv;
     if (W.hurtFlash > lastHurt + 0.05) { rfx(4, p.x, p.y, 0, 0, 0.35, 52, 4); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.4; rfx(3, p.x, p.y - 6, Math.cos(a) * 120, Math.sin(a) * 120, 0.35, 1.1, 0); } }
     lastHurt = W.hurtFlash;
-    if (p.moving) { dustT += dt; if (dustT > 0.14) { dustT = 0; rfx(2, p.x - p.face * 5 + (Math.random() - 0.5) * 6, p.y + 11, -p.face * 22, -10, 0.42, 0.75 + Math.random() * 0.4, 0); } }
+    const fast = p.moving && p.vx * p.vx + p.vy * p.vy > 165 * 165;
+    if (p.moving) { dustT += dt; if (dustT > (fast ? 0.07 : 0.14)) { dustT = 0; rfx(2, p.x - p.face * 5 + (Math.random() - 0.5) * 6, p.y + 11, -p.face * 22, -10, 0.42, 0.75 + Math.random() * 0.4, 0); } }
+    // 빨리 달릴 때 남는 잔상 자리 (0.03초마다 하나씩)
+    trT += dt;
+    if (!fast) trN = 0;
+    else if (trT > 0.03) { trT = 0; for (let i = 7; i > 0; i--) { trX[i] = trX[i - 1]; trY[i] = trY[i - 1]; } trX[0] = p.x; trY[0] = p.y; if (trN < 8) trN++; }
     for (let i = rfN - 1; i >= 0; i--) {
       const f = rf[i];
       f.t += dt;
       if (f.t >= f.max) { rf[i] = rf[--rfN]; rf[rfN] = f; continue; }
       f.x += f.vx * dt; f.y += f.vy * dt;
       if (f.k === 1) f.vy += 460 * dt; else if (f.k === 3) { f.vx *= 1 - 3 * dt; f.vy *= 1 - 3 * dt; }
+      else if (f.k === 5) { f.vy += 380 * dt; f.vx *= 1 - 1.6 * dt; }
     }
   }
   function rfxDraw() {
-    const B = Spr.bits[0];
+    const B = Spr.bits[0], CF = Spr.conf;
     for (let i = 0; i < rfN; i++) {
       const f = rf[i], pr = f.t / f.max;
       if (f.k === 0) { ctx.globalAlpha = (1 - pr) * 0.95; Spr.drawS(ctx, Spr.puff[f.c], f.x, f.y, f.s * (0.45 + pr * 0.95)); }
       else if (f.k === 1) { ctx.globalAlpha = Math.min(1, (1 - pr) * 3); const z = 15 * f.s * (1 - pr * 0.35); ctx.drawImage(B.src, B.ax, B.ay, B.aw, B.ah, f.x - z / 2, f.y - z / 2, z, z); }
       else if (f.k === 2) { ctx.globalAlpha = (1 - pr) * 0.75; Spr.drawS(ctx, Spr.dust, f.x, f.y, f.s * (0.6 + pr * 1.1)); }
       else if (f.k === 3) { ctx.globalAlpha = Math.min(1, (1 - pr) * 2); Spr.drawS(ctx, Spr.spark, f.x, f.y, f.s * (1 - pr * 0.6)); }
+      else if (f.k === 5) { ctx.globalAlpha = Math.min(1, (1 - pr) * 2.5); const C = CF[f.c * 4 + (((f.t * 14 + f.c * 1.7) | 0) & 3)], z = 12 * f.s; ctx.drawImage(C.src, C.ax, C.ay, C.aw, C.ah, f.x - z / 2, f.y - z / 2, z, z); }
       else { ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(' + RING[f.c] + ',' + (1 - pr) * 0.85 + ')'; ctx.lineWidth = 2 + (1 - pr) * 5; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (0.25 + 0.75 * pr), 0, TAU); ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
   }
+  const DC = 190;
+  function hash(cx, cy, seed) {
+    let h = (Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ seed) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+  }
   function dirOf(q) { return (Math.atan2(q.vy, q.vx) * 2.5464790894703255 + 16.5) & 15; }
   R.draw = function (joy) {
     const p = W.p, k = R.dpr * R.sc, vw = W.vw, vh = W.vh, hw = vw / 2, hh = vh / 2, t = W.t;
-    if (t < lastT) { rfN = 0; lastLv = p.lv; lastHurt = 0; }
+    if (t < lastT) { rfN = 0; lastLv = p.lv; lastHurt = 0; rsh = 0; trN = 0; }
     rfxStep(Math.max(0, Math.min(0.05, t - lastT))); lastT = t;
     let cx = p.x, cy = p.y;
-    if (W.shake > 0) { cx += (Math.random() - 0.5) * 22 * W.shake; cy += (Math.random() - 0.5) * 22 * W.shake; }
-    ctx.setTransform(k, 0, 0, k, Math.round(R.W * R.dpr / 2 - cx * k), Math.round(R.H * R.dpr / 2 - cy * k));
+    const shk = Math.max(W.shake, rsh);
+    if (shk > 0) { cx += (Math.random() - 0.5) * 22 * shk; cy += (Math.random() - 0.5) * 22 * shk; }
+    BK = k; BX = Math.round(R.W * R.dpr / 2 - cx * k); BY = Math.round(R.H * R.dpr / 2 - cy * k);
+    ctx.setTransform(BK, 0, 0, BK, BX, BY);
     ctx.globalAlpha = 1;
-    const x0 = cx - hw, x1 = cx + hw, y0 = cy - hh, y1 = cy + hh;
-    ctx.fillStyle = pat(W.stageIdx); ctx.fillRect(x0 - 2, y0 - 2, vw + 4, vh + 4);
+    const x0 = cx - hw, x1 = cx + hw, y0 = cy - hh, y1 = cy + hh, si = W.stageIdx, st = W.stage;
+    ctx.fillStyle = pat(si); ctx.fillRect(x0 - 2, y0 - 2, vw + 4, vh + 4);
+    // 흩뿌린 큰 무늬: 세상 칸마다 정해진 자리·크기·뒤집기라서 바닥 한 장의 되풀이를 가린다
+    const DL = Spr.decal[si];
+    if (DL) {
+      const dn = DL.length, sd = (st.seed * 977) | 0;
+      for (let gy = Math.floor((y0 - 70) / DC); gy <= Math.floor((y1 + 70) / DC); gy++) for (let gx = Math.floor((x0 - 70) / DC); gx <= Math.floor((x1 + 70) / DC); gx++) {
+        const h = hash(gx, gy, sd);
+        if (h % 100 >= 52) continue;
+        const dx = (gx + 0.5) * DC + (((h >>> 7) % 1000) / 1000 - 0.5) * DC * 0.7, dy = (gy + 0.5) * DC + (((h >>> 17) % 1000) / 1000 - 0.5) * DC * 0.7;
+        const s = DL[(h >>> 3) % dn], sc = 0.8 + ((h >>> 11) % 100) / 200, w = s.w * sc, hh2 = s.h * sc;
+        if (dx + w / 2 < x0 || dx - w / 2 > x1 || dy + hh2 / 2 < y0 || dy - hh2 / 2 > y1) continue;
+        if ((h >>> 27) & 1) { ctx.setTransform(-BK, 0, 0, BK, BX + dx * BK, BY + dy * BK); ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, -w / 2, -hh2 / 2, w, hh2); ctx.setTransform(BK, 0, 0, BK, BX, BY); }
+        else ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, dx - w / 2, dy - hh2 / 2, w, hh2);
+      }
+    }
+    // 밤 정원: 장애물 둘레 바닥이 은은하게 빛난다
+    if (si === 4) {
+      const oc = st.obC, OG = Spr.oglow;
+      ctx.globalAlpha = 0.8 + Math.sin(t * 1.6) * 0.2;
+      for (let gy = Math.floor((y0 - 90) / oc); gy <= Math.floor((y1 + 90) / oc); gy++) for (let gx = Math.floor((x0 - 90) / oc); gx <= Math.floor((x1 + 90) / oc); gx++) {
+        if (!W.ob(gx, gy, OB)) continue;
+        Spr.drawS(ctx, OG, OB.x, OB.y + OB.r * 0.45, OB.r / 34);
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // 바닥에 깔리는 것: 포근 빛, 무지개 길, 깜짝 상자
     const ws = p.weapons;
@@ -139,20 +190,24 @@
     for (let i = 0; i < W.gmN; i++) {
       const g = gm[i];
       if (g.x < x0 - 10 || g.x > x1 + 10 || g.y < y0 - 10 || g.y > y1 + 10) continue;
-      const s = g.v < 3 ? G[0] : g.v < 10 ? G[1] : G[2];
-      ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, g.x - s.w / 2, g.y - s.h / 2, s.w, s.h);
-      if (((i * 7 + tw) & 31) === 0) ctx.drawImage(SK.src, SK.ax, SK.ay, SK.aw, SK.ah, g.x - 4, g.y - 10, 13, 13);
-      if (g.mag && ml < 90) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, L = Math.min(24, d * 0.5); if (!ml) ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + dx / d * L, g.y + dy / d * L); ml++; }
+      const s = g.v < 3 ? G[0] : g.v < 10 ? G[1] : G[2], gy = g.mag ? g.y : g.y + Math.sin(t * 5 + g.x * 0.07 + g.y * 0.05) * 1.6;
+      ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, g.x - s.w / 2, gy - s.h / 2, s.w, s.h);
+      if (((i * 7 + tw) & 31) === 0) ctx.drawImage(SK.src, SK.ax, SK.ay, SK.aw, SK.ah, g.x - 4, gy - 10, 13, 13);
+      if (g.mag && ml < 90) { const dx = g.x - p.x, dy = g.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, L = Math.min(30, d * 0.55); if (!ml) ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + dx / d * L, g.y + dy / d * L); ml++; }
     }
-    if (ml) { ctx.strokeStyle = 'rgba(200,245,255,.6)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke(); }
+    // 자석에 끌려오는 조각의 꼬리: 넓고 흐린 빛 + 가는 밝은 줄
+    if (ml) { ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(150,225,255,.28)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(230,250,255,.8)'; ctx.lineWidth = 2; ctx.stroke(); }
     for (let i = 0; i < W.pk.length; i++) {
-      const q = W.pk[i], bob = Math.sin(t * 4 + i) * 2.5;
-      if (q.k === 'chest') { ctx.globalAlpha = 0.7 + Math.sin(t * 5) * 0.2; spin(Spr.auraE, q.x, q.y, t * 1.2, 0.62); ctx.globalAlpha = 1; }
-      else if (((t * 3 + i * 1.7) % 2) < 0.5) Spr.drawS(ctx, SK, q.x + 7, q.y + bob - 8, 0.7);
-      Spr.draw(ctx, q.k === 'coin' ? Spr.coin : q.k === 'heart' ? Spr.heart : q.k === 'magnet' ? Spr.magnet : q.k === 'bell' ? Spr.bell : Spr.chest, q.x, q.y + bob);
+      const q = W.pk[i], ph = t * 4 + i, bob = Math.sin(ph) * 2.5;
+      Spr.drawS(ctx, Spr.pkShadow, q.x, q.y + (q.k === 'chest' ? 15 : 11), 1 - bob * 0.04);
+      if (q.k === 'chest') { ctx.globalAlpha = 0.7 + Math.sin(t * 5) * 0.2; spin(Spr.auraE, q.x, q.y, t * 1.2, 0.62); ctx.globalAlpha = 1; Spr.draw(ctx, Spr.chest, q.x, q.y + bob); continue; }
+      ctx.globalAlpha = 0.6 + Math.sin(ph * 0.8) * 0.25; spin(Spr.halo[q.k] || Spr.halo.coin, q.x, q.y + bob, t * 0.9 + i, q.k === 'coin' ? 0.72 : 0.95); ctx.globalAlpha = 1;
+      if (((t * 3 + i * 1.7) % 2) < 0.5) Spr.drawS(ctx, SK, q.x + 7, q.y + bob - 8, 0.7);
+      if (q.k === 'coin') { const s = Spr.coin, cw = s.w * Math.max(0.22, Math.abs(Math.cos(t * 3.2 + i * 0.9))); ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, q.x - cw / 2, q.y + bob - s.h / 2, cw, s.h); }
+      else Spr.draw(ctx, q.k === 'heart' ? Spr.heart : q.k === 'magnet' ? Spr.magnet : q.k === 'bell' ? Spr.bell : Spr.candy, q.x, q.y + bob);
     }
     // 장애물 (용사보다 위쪽 것은 먼저)
-    const st = W.stage, oc = st.obC, obs = Spr.ob[W.stageIdx];
+    const oc = st.obC, obs = Spr.ob[si];
     let fn = 0;
     for (let gy = Math.floor((y0 - 90) / oc); gy <= Math.floor((y1 + 90) / oc); gy++) for (let gx = Math.floor((x0 - 90) / oc); gx <= Math.floor((x1 + 90) / oc); gx++) {
       if (!W.ob(gx, gy, OB)) continue;
@@ -160,14 +215,14 @@
       else Spr.drawS(ctx, obs[OB.v], OB.x, OB.y, OB.r / 40);
     }
     // 장난꾸러기
-    const en = W.en, fr5 = t * 5, HT = Spr.hit;
-    let hits = 0;
+    const en = W.en, fr5 = t * 5, HT = Spr.hit, ES = Spr.enStage[si] || Spr.en, FR = Spr.frost;
+    let hits = 0, frs = 0;
     for (let i = 0; i < W.enN; i++) {
       const e = en[i];
       if (e.dead) continue;
       const m = e.r * 2 + 24;
       if (e.x < x0 - m || e.x > x1 + m || e.y < y0 - m - e.z || e.y > y1 + m) continue;
-      const set = Spr.en[e.d.id], s = e.fl > 0 ? set[2] : ((t * 0.8 + e.uid * 0.377) % 1) < 0.07 ? set[3] : set[((fr5 + e.uid) | 0) & 1];
+      const set = ES[e.d.id], s = e.fl > 0 ? set[2] : ((t * 0.8 + e.uid * 0.377) % 1) < 0.07 ? set[3] : set[((fr5 + e.uid) | 0) & 1];
       if (e.boss || e.elite || e.st === 1 && e.d.ai === 'bomb') {
         let sc = e.elite ? 1.5 : 1;
         if (e.d.ai === 'bomb') sc = 1 + (0.9 - e.t1) * 0.5;
@@ -183,10 +238,12 @@
           ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.mhp), 1.3);
         }
       } else ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, e.x - s.w / 2, e.y - s.h / 2, s.w, s.h);
+      if (e.slow > 0 && frs < 40 && !e.boss) { frs++; const fz = 0.7 + Math.sin(t * 6 + e.uid) * 0.15; ctx.drawImage(FR.src, FR.ax, FR.ay, FR.aw, FR.ah, e.x + e.r * 0.55 - 8 * fz, e.y - e.z - e.r - 4 - 8 * fz, 16 * fz, 16 * fz); }
       if (e.fl > 0 && hits < 28) { hits++; const z = 12 + e.fl * 170, hx = e.x + ((e.uid * 7) % 11 - 5), hy = e.y - e.z - e.r * 0.25 + ((e.uid * 5) % 7 - 3); ctx.drawImage(HT.src, HT.ax, HT.ay, HT.aw, HT.ah, hx - z / 2, hy - z / 2, z, z); }
     }
     // 용사
     const hs = Spr.hero[p.hero.id], fi = p.moving ? (Math.floor(p.walk) & 3) : 0;
+    if (trN > 2) { const hf = (p.face > 0 ? hs.r : hs.l)[fi]; for (let j = 2; j < trN; j += 2) { ctx.globalAlpha = 0.32 - j * 0.04; Spr.draw(ctx, hf, trX[j], trY[j] - 6); } ctx.globalAlpha = 1; }
     if (!(p.inv > 0 && ((t * 14) | 0) & 1)) Spr.draw(ctx, W.hurtFlash > 0.25 ? hs.w : (p.face > 0 ? hs.r : hs.l)[fi], p.x, p.y - 6);
     const bw = 34;
     ctx.fillStyle = 'rgba(30,20,50,.72)'; rrect(p.x - bw / 2 - 1.5, p.y + 14.5, bw + 3, 7, 3.5); ctx.fill();
@@ -311,12 +368,15 @@
     // ---- 화면에 붙는 것 ----
     ctx.setTransform(R.dpr, 0, 0, R.dpr, 0, 0);
     // 떠다니는 꽃잎·반딧불·눈송이 (화면에 붙어서 천천히 흐른다)
-    const si = W.stageIdx, mw = R.W + 40, mh = R.H + 40, MO = Spr.mote, nm = R.W * R.H > 500000 ? 24 : 16;
+    const mw = R.W + 40, mh = R.H + 40, MO = Spr.mote, nm = R.W * R.H > 500000 ? 24 : 16;
     for (let i = 0; i < nm; i++) {
       const par = 0.5 + (i % 3) * 0.25, ph = i * 1.9;
       let mx, my, m;
       if (si === 0) { m = MO[i & 1 ? 0 : 3]; mx = i * 97.3 + t * (14 + i % 4 * 5) + Math.sin(t * 0.9 + ph) * 14; my = i * 61.7 + t * (9 + i % 3 * 4); ctx.globalAlpha = 0.55 + (i % 3) * 0.15; }
       else if (si === 1) { m = MO[1]; mx = i * 97.3 + Math.sin(t * 0.5 + ph) * 34 + t * 5; my = i * 61.7 + Math.cos(t * 0.37 + ph) * 26 - t * 4; ctx.globalAlpha = 0.25 + 0.7 * Math.max(0, Math.sin(t * 1.7 + ph)); }
+      else if (si === 3) { m = i % 4 === 3 ? MO[3] : MO[4 + (i & 3)]; mx = i * 97.3 + t * (8 + i % 4 * 4) + Math.sin(t * 1.1 + ph) * 12; my = i * 61.7 + t * (24 + i % 3 * 8); ctx.globalAlpha = 0.7 + (i % 3) * 0.1; }
+      else if (si === 4) { m = MO[9 + i % 3]; mx = i * 97.3 + Math.sin(t * 0.45 + ph) * 40 + t * 4; my = i * 61.7 + Math.cos(t * 0.33 + ph) * 30 - t * 3; ctx.globalAlpha = 0.2 + 0.8 * Math.max(0, Math.sin(t * 1.4 + ph)); }
+      else if (si === 5) { m = i % 3 === 2 ? MO[3] : MO[8]; mx = i * 97.3 + Math.sin(t * 1.3 + ph) * 10; my = i * 61.7 - t * (26 + i % 4 * 9); ctx.globalAlpha = 0.55 + (i % 3) * 0.15; }
       else { m = MO[2]; mx = i * 97.3 + Math.sin(t * 0.8 + ph) * 12 - t * 8; my = i * 61.7 + t * (34 + i % 4 * 9); ctx.globalAlpha = 0.6 + (i % 3) * 0.15; }
       mx = (mx - p.x * R.sc * par) % mw; if (mx < 0) mx += mw;
       my = (my - p.y * R.sc * par) % mh; if (my < 0) my += mh;
@@ -348,8 +408,13 @@
       ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(joy.x, joy.y, 20, 0, TAU); ctx.fill();
     }
   };
+  // 돌려 그리기: save/restore 대신 변환을 바로 넣고 바로 되돌린다 (세상 좌표에서만 쓴다. 폰에서 save/restore 가 꽤 비싸다)
+  let BK = 1, BX = 0, BY = 0;
   function spin(s, x, y, a, sc) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, -s.w * sc / 2, -s.h * sc / 2, s.w * sc, s.h * sc); ctx.restore();
+    const c = Math.cos(a) * BK, n = Math.sin(a) * BK;
+    ctx.setTransform(c, n, -n, c, BX + x * BK, BY + y * BK);
+    ctx.drawImage(s.src, s.ax, s.ay, s.aw, s.ah, -s.w * sc / 2, -s.h * sc / 2, s.w * sc, s.h * sc);
+    ctx.setTransform(BK, 0, 0, BK, BX, BY);
   }
   function rrect(x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();

@@ -20,7 +20,8 @@
     V.TROOP_IDS.forEach(function (t) { if (!BC.sel && V.S.army[t] > 0) BC.sel = t; });
     R.clearFx(); show(true); UI.guide(null);
     BC.buildHud(); BC.fit();
-    UI.toast(kind === 'story' ? (base.story + 1) + '판 · ' + base.name : base.name + ' 발견!', true);
+    var thi = V.themeOf(base.theme).icon;
+    UI.toast(kind === 'story' ? thi + ' ' + (base.story + 1) + '판 · ' + base.name : thi + ' ' + base.name + ' 발견!', true);
     if ((V.S.stat.battles || 0) < 2) { // 처음 한두 판은 어디에 내려놓는지 알려 준다
       var B0 = BC.B;
       setTimeout(function () { if (BC.B === B0 && !BC.sentAny) { BC.zoneT = 3; UI.toast('빨간 곳 바깥쪽 땅을 눌러 병사를 내려요!'); } }, 1700);
@@ -28,7 +29,7 @@
   };
   BC.replay = function (rec) {
     V.mode = 'battle'; V.H.sel = null;
-    BC.kind = 'replay'; BC.base = { name: '내 마을 방어 다시 보기', loot: { fruit: 0, dew: 0 } }; BC.speed = 1; BC.acc = 0; BC.endT = 0; BC.sentAny = true; BC.ranges = true; BC.done = false;
+    BC.kind = 'replay'; BC.base = { name: '내 마을 방어 다시 보기', loot: { fruit: 0, dew: 0 }, theme: V.S.theme || 'meadow' }; BC.speed = 1; BC.acc = 0; BC.endT = 0; BC.sentAny = true; BC.ranges = true; BC.done = false;
     BC.B = new V.Battle(rec.layout, { seed: rec.seed, showTraps: true });
     BC.driver = V.AutoRaid(BC.B, rec.army, rec.seed, 'smart');
     BC.sel = null;
@@ -118,7 +119,7 @@
       if (n >= 8) BC.acc = 0;
     } else if (!BC.done) { BC.endT += dt; if (BC.endT > 1.3) { BC.done = true; BC.finish(); } }
     R.battleEvents(B);
-    R.battle(dt, B, { alpha: B.over ? 1 : BC.acc / B.dt, ranges: BC.ranges, foe: BC.kind === 'replay', zoneT: BC.zoneT });
+    R.battle(dt, B, { alpha: B.over ? 1 : BC.acc / B.dt, ranges: BC.ranges, foe: BC.kind === 'replay', zoneT: BC.zoneT, theme: BC.base.theme });
     BC.syncHud();
   };
 

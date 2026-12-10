@@ -10,6 +10,7 @@
     else if (ev === 'bossdown') UI.banner(a + ' 퐁!', '보물 상자를 주워요', 'good');
     else if (ev === 'evo') UI.banner('진화! ' + a, '', 'good');
     else if (ev === 'revive') UI.banner('다시 일어났어요!', '', 'good');
+    else if (ev === 'candy') UI.banner('꽁꽁 사탕!', '모두 느릿느릿해졌어요', 'good');
     else if (ev === 'idle') UI.banner('가만히 있으면 번개가 떨어져요!', '빨간 자리에서 얼른 비켜요', 'warn');
   };
 

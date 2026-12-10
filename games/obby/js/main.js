@@ -114,9 +114,9 @@
   // ───────── 게임 ─────────
   var G = JC.game = {
     mode: 'idle', L: null, st: null, ref: null, cam: { x: 0, y: 0 }, ts: 32, deaths: 0, time: 0, clock: 0,
-    pv: { sx: 1, sy: 1, show: true }, ghosts: [], springT: {}, cpPop: null, owned: 0, look: 0, shake: 0, wonT: 0, label: ''
+    pv: { sx: 1, sy: 1, show: true }, ghosts: [], springT: {}, bubT: {}, cpPop: null, owned: 0, look: 0, shake: 0, wonT: 0, label: ''
   };
-  var acc = 0, hudT = 0, trailT = 0, menuL = null, menuSt = null;
+  var acc = 0, hudT = 0, trailT = 0, dustT = 0, ghostN = 0, menuL = null, menuSt = null;
 
   function calcTs() { return Math.max(20, Math.min(64, Math.min(W / 13, H / 9.5))); }
   function bottomPad() { return H > W * 1.1 ? 150 : 0; }
@@ -137,7 +137,7 @@
     G.ref = ref;
     G.L = O.parse(def);
     G.st = O.newState(G.L); G.st.ev = [];
-    G.deaths = 0; G.time = 0; G.springT = {}; G.cpPop = null; G.ghosts = []; G.wonT = 0; G.shake = 0;
+    G.deaths = 0; G.time = 0; G.springT = {}; G.bubT = {}; G.cpPop = null; G.ghosts = []; G.wonT = 0; G.shake = 0;
     G.pv.sx = G.pv.sy = 1; G.pv.show = true;
     R.clearFx();
     G.ts = calcTs();
@@ -191,7 +191,20 @@
         case 'jump': G.pv.sx = 0.78; G.pv.sy = 1.26; R.burst(e.x, e.y, '#ffffff', 4, { up: true, v: 2.5, life: 0.3, g: 6 }); beep(430, 700, 0.12, 'square', 0.035); break;
         case 'djump': G.pv.sx = 0.8; G.pv.sy = 1.24; R.burst(e.x, e.y, '✨', 5, { v: 3, life: 0.4, g: 4, size: 0.4 }); beep(620, 980, 0.13, 'square', 0.035); break;
         case 'wjump': G.pv.sx = 0.8; G.pv.sy = 1.2; R.burst(e.x, e.y, '#ffffff', 5, { v: 3, life: 0.3, g: 6 }); beep(520, 820, 0.1, 'square', 0.035); break;
-        case 'land': G.pv.sx = 1.28; G.pv.sy = 0.74; R.burst(e.x, e.y, '#ffffff', 5, { up: true, v: 2.2, life: 0.32, g: 5, spread: 0.6 }); beep(170, 110, 0.07, 'triangle', 0.05); break;
+        case 'land':
+          var big = Math.abs(e.v || 0) > 18.5;
+          G.pv.sx = big ? 1.4 : 1.28; G.pv.sy = big ? 0.64 : 0.74;
+          R.burst(e.x, e.y, '#ffffff', big ? 9 : 5, { up: true, v: big ? 3.4 : 2.2, life: big ? 0.42 : 0.32, g: 5, spread: big ? 0.9 : 0.6 });
+          if (big) { G.shake = Math.max(G.shake, 0.09); beep(140, 70, 0.12, 'triangle', 0.06); } else beep(170, 110, 0.07, 'triangle', 0.05);
+          break;
+        case 'boost':
+          G.pv.sx = 1.25; G.pv.sy = 0.82; R.burst(e.x, e.y, '#7df9ff', 7, { up: true, v: 3.5, life: 0.35, g: 4, spread: 0.6 }); R.sparkle(e.x, e.y - 0.3, '#ffffff', 3, 3);
+          beep(300, 1200, 0.18, 'sawtooth', 0.03); break;
+        case 'bubble':
+          G.pv.sx = 0.74; G.pv.sy = 1.3;
+          G.bubT[Math.floor(e.y) * G.L.w + Math.floor(e.x)] = G.clock;
+          R.burst(e.x, e.y, '#bff0ff', 8, { v: 4, life: 0.4, g: -2, size: 0.4 }); R.sparkle(e.x, e.y, '#ffffff', 4, 4);
+          beep(500, 1300, 0.14, 'sine', 0.07); break;
         case 'spring':
           G.pv.sx = 0.7; G.pv.sy = 1.35;
           G.springT[Math.floor(st.gd > 0 ? e.y + 0.1 : e.y - 0.1) * G.L.w + Math.floor(e.x)] = G.clock;
@@ -203,7 +216,7 @@
         case 'door': R.burst(e.x, e.y, '#c58a4a', 10, { v: 5, life: 0.5 }); beep(300, 600, 0.2, 'square', 0.05); break;
         case 'switch': beep(st.sw ? 660 : 440, st.sw ? 880 : 330, 0.12, 'square', 0.05); R.burst(e.x, e.y, st.sw ? '#4d9dff' : '#ff5b5b', 8, { v: 4, life: 0.4 }); break;
         case 'cp':
-          G.cpPop = { i: st.cpi, t: G.clock }; R.sparkle(e.x, e.y, '#7dffa8', 8, 5); R.burst(e.x, e.y, '🎉', 6, { up: true, v: 6, life: 0.7, size: 0.45 });
+          G.cpPop = { i: st.cpi, t: G.clock }; R.sparkle(e.x, e.y, '#7dffa8', 8, 5); R.confetti(e.x, e.y - 0.5, 14); R.burst(e.x, e.y, '🎉', 6, { up: true, v: 6, life: 0.7, size: 0.45 });
           tune([660, 880, 1100]); R.float(e.x, e.y - 1, '체크포인트!', '#1fa85a'); break;
         case 'tele': R.burst(e.x, e.y, '🌀', 4, { v: 2, life: 0.4, g: 0, size: 0.5 }); beep(900, 300, 0.2, 'sine', 0.06); break;
         case 'grav': beep(300, 900, 0.25, 'sine', 0.07); G.pv.sx = 0.8; G.pv.sy = 1.25; break;
@@ -229,6 +242,12 @@
     G.time += O.DT;
     events();
     if (st.dashT > 0) G.ghosts.push({ x: st.x, y: st.y, a: 1 });
+    else if (st.bst > 0.1 && ++ghostN % 3 === 0) G.ghosts.push({ x: st.x, y: st.y, a: 0.8 });
+    if (G.ghosts.length > 14) G.ghosts.splice(0, G.ghosts.length - 14);
+    // 빨리 달리면 발밑에 먼지가 퐁퐁
+    if (st.onG && !st.water && Math.abs(st.vx) > 6.5 && (dustT += O.DT) > 0.14) {
+      dustT = 0; R.burst(st.x + P.W / 2 - st.face * 0.2, st.gd > 0 ? st.y + P.H : st.y, '#ffffff', 1, { up: true, v: 1.2, life: 0.3, g: 2, size: 0.3, spread: 0.2 });
+    }
     if (st.dead) {
       G.deaths++;
       O.respawn(G.L, st);
@@ -298,7 +317,7 @@
       var sx = 0, sy = 0;
       if (G.shake > 0) { G.shake -= dt; sx = (Math.random() - 0.5) * 0.3 * G.shake * 4; sy = (Math.random() - 0.5) * 0.3 * G.shake * 4; }
       R.draw(ctx, W, H, G.L, G.st, { x: G.cam.x + sx, y: G.cam.y + sy }, {
-        ts: G.ts, time: G.clock, owned: G.owned, skin: save.use.skin, hat: save.use.hat, pv: pv, ghosts: G.ghosts, springT: G.springT, cpPop: G.cpPop
+        ts: G.ts, time: G.clock, owned: G.owned, skin: save.use.skin, hat: save.use.hat, pv: pv, ghosts: G.ghosts, springT: G.springT, bubT: G.bubT, cpPop: G.cpPop
       });
     } else {
       // 메뉴 뒤 배경

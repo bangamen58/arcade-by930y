@@ -5,20 +5,22 @@
   var P = O.P = {
     W: 0.7, H: 0.86, RUN: 7.5, G: 60, JUMP: 17, JUMP2: 15, WJUMP: 15.5, WKICK: 9.5,
     FALL: 22, DASH: 20, DASHT: 0.15, SPRING: 24.5, COY: 0.1, BUF: 0.13,
-    TPERIOD: 4, CRT: 0.5, CRBACK: 3, MOVER: 3, HOG: 2, ROT: Math.PI / 2
+    TPERIOD: 4, CRT: 0.5, CRBACK: 3, MOVER: 3, HOG: 2, ROT: Math.PI / 2,
+    BOOST: 9, BOOSTT: 0.8, BUBBLE: 15.5
   };
   O.DT = 1 / 60;
   var EPS = 1e-4;
 
   // 글자 → 번호. 코드 내보내기에도 이 순서를 쓰니 뒤에만 덧붙인다.
-  var ORDER = O.ORDER = '.#=^v~wi><JFTtHV-|RrA()UD1234kdsbBCSE*om';
+  var ORDER = O.ORDER = '.#=^v~wi><JFTtHV-|RrA()UD1234kdsbBCSE*om}{O';
   function cc(ch) { return ch.charCodeAt(0); }
   var C = {
     EMPTY: cc('.'), BLOCK: cc('#'), ONEWAY: cc('='), SPIKE: cc('^'), SPIKED: cc('v'), LAVA: cc('~'), WATER: cc('w'),
     ICE: cc('i'), CR: cc('>'), CL: cc('<'), SPRING: cc('J'), FALL: cc('F'), TA: cc('T'), TB: cc('t'),
     WUP: cc('A'), WL: cc('('), WR: cc(')'), GUP: cc('U'), GDN: cc('D'),
     KEY: cc('k'), DOOR: cc('d'), SW: cc('s'), BR: cc('b'), BRI: cc('B'),
-    CP: cc('C'), END: cc('E'), STAR: cc('*'), COIN: cc('o'), D1: cc('1'), D4: cc('4')
+    CP: cc('C'), END: cc('E'), STAR: cc('*'), COIN: cc('o'), D1: cc('1'), D4: cc('4'),
+    BSR: cc('}'), BSL: cc('{'), BUB: cc('O')
   };
   O.C = C;
 
@@ -46,7 +48,7 @@
       for (x = 0; x < w; x++) raw[y].push(x < rows[y].length ? rows[y][x] : '.');
     }
     function at(xx, yy) { return (xx < 0 || xx >= w || yy < 0 || yy >= h) ? '#' : raw[yy][xx]; }
-    function standable(ch) { return ch === '#' || ch === 'i' || ch === '>' || ch === '<' || ch === '='; }
+    function standable(ch) { return ch === '#' || ch === 'i' || ch === '>' || ch === '<' || ch === '=' || ch === '}' || ch === '{'; }
     var used = {};
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       var ch = raw[y][x], k = y * w + x, out = ch;
@@ -87,7 +89,7 @@
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       var kk = y * w + x, rc = raw[y][x];
       if (rc === 'w') { L.wet[kk] = 1; continue; }
-      if (rc === '#' || rc === 'i' || rc === '<' || rc === '>' || rc === 'J' || rc === '~') continue;
+      if (rc === '#' || rc === 'i' || rc === '<' || rc === '>' || rc === 'J' || rc === '~' || rc === '}' || rc === '{') continue;
       var nw = 0;
       if (x > 0 && raw[y][x - 1] === 'w') nw++;
       if (x < w - 1 && raw[y][x + 1] === 'w') nw++;
@@ -134,7 +136,7 @@
     var st = {
       x: L.sx, y: L.sy, vx: 0, vy: 0, gd: 1, onG: false, coy: 0, buf: 0, jumps: 0, cut: false,
       dashOK: true, dashT: 0, dashDir: 1, wall: 0, wcoy: 0, wside: 0, lock: 0, face: 1, water: false,
-      tp: 0, pj: false, pd: false, ride: -1, t: 0, ice: false, conv: 0,
+      tp: 0, pj: false, pd: false, ride: -1, t: 0, ice: false, conv: 0, bst: 0, bdir: 0, inO: false,
       keys: 0, gotK: 0, open: 0, sw: false, swT: false, stars: 0, ncoin: 0,
       coin: new Uint8Array(L.coins), cr: new Float32Array(L.crumbles),
       cpi: -1, cp: null, dead: false, won: false, ev: null
@@ -147,6 +149,7 @@
       x: st.x, y: st.y, vx: st.vx, vy: st.vy, gd: st.gd, onG: st.onG, coy: st.coy, buf: st.buf, jumps: st.jumps, cut: st.cut,
       dashOK: st.dashOK, dashT: st.dashT, dashDir: st.dashDir, wall: st.wall, wcoy: st.wcoy, wside: st.wside, lock: st.lock,
       face: st.face, water: st.water, tp: st.tp, pj: st.pj, pd: st.pd, ride: st.ride, t: st.t, ice: st.ice, conv: st.conv,
+      bst: st.bst, bdir: st.bdir, inO: st.inO,
       keys: st.keys, gotK: st.gotK, open: st.open, sw: st.sw, swT: st.swT, stars: st.stars, ncoin: st.ncoin,
       coin: st.coin, cr: st.cr.length ? st.cr.slice() : st.cr,
       cpi: st.cpi, cp: st.cp, dead: st.dead, won: st.won, ev: null
@@ -160,6 +163,7 @@
     st.keys = c.keys; st.gotK = c.gotK; st.open = c.open; st.sw = c.sw;
     st.onG = false; st.coy = 0; st.buf = 0; st.jumps = 0; st.cut = false; st.dashOK = true; st.dashT = 0;
     st.wall = 0; st.wcoy = 0; st.lock = 0; st.water = false; st.swT = true; st.tp = 0; st.ride = -1; st.dead = false; st.ice = false;
+    st.bst = 0; st.bdir = 0; st.inO = false;
     for (var i = 0; i < st.cr.length; i++) st.cr[i] = 0;
   };
 
@@ -175,7 +179,7 @@
     var k = ty * L.w + tx, c = L.g[k];
     if (c === C.EMPTY) return false;
     switch (c) {
-      case C.BLOCK: case C.ICE: case C.CR: case C.CL: case C.SPRING: return true;
+      case C.BLOCK: case C.ICE: case C.CR: case C.CL: case C.SPRING: case C.BSR: case C.BSL: return true;
       case C.FALL: return st.cr[L.ix[k]] < P.CRT;
       case C.TA: return (st.t % P.TPERIOD) < P.TPERIOD / 2;
       case C.TB: return (st.t % P.TPERIOD) >= P.TPERIOD / 2;
@@ -187,7 +191,7 @@
   }
   O.solid = solid;
 
-  function ev(st, type, x, y) { if (st.ev) st.ev.push({ t: type, x: x, y: y }); }
+  function ev(st, type, x, y, v) { if (st.ev) st.ev.push({ t: type, x: x, y: y, v: v }); }
 
   function moveX(L, st, dx) {
     if (!dx) return false;
@@ -311,9 +315,11 @@
     var ext = 0;
     if (st.onG && st.conv) ext += st.conv * 4.5;
     if (here === C.WL) ext -= 5.5; else if (here === C.WR) ext += 5.5;
+    // 슝 발판: 밟으면 그쪽으로 세게 밀어 주고, 떠난 뒤에도 잠깐 이어진다
+    if (st.bst > 0) { ext += st.bdir * P.BOOST * Math.min(1, st.bst / P.BOOSTT * 1.6); st.bst -= dt; if (st.bst < 0) st.bst = 0; }
 
     var feet0 = gd > 0 ? y0 + P.H : y0;
-    if (moveX(L, st, (st.vx + ext) * dt)) { if (st.dashT > 0) st.dashT = 0; st.vx = 0; }
+    if (moveX(L, st, (st.vx + ext) * dt)) { if (st.dashT > 0) st.dashT = 0; st.vx = 0; st.bst = 0; }
     var wasG = st.onG, vyIn = st.vy;
     var hy = moveY(L, st, st.vy * dt);
     st.onG = false;
@@ -358,6 +364,11 @@
         }
         if (best === C.ICE) st.ice = true;
         else if (best === C.CR) st.conv = 1; else if (best === C.CL) st.conv = -1;
+        else if (best === C.BSR || best === C.BSL) {
+          var bd = best === C.BSR ? 1 : -1;
+          if (st.bst < P.BOOSTT * 0.5 || st.bdir !== bd) ev(st, 'boost', st.x + P.W / 2, gd > 0 ? st.y + P.H : st.y);
+          st.bst = P.BOOSTT; st.bdir = bd;
+        }
       }
     } else if (st.coy > 0) st.coy -= dt;
 
@@ -387,7 +398,7 @@
 
   function interact(L, st) {
     var x0 = st.x + 0.08, x1 = st.x + P.W - 0.08, y0 = st.y + 0.08, y1 = st.y + P.H - 0.08;
-    var tx, ty, c, k, idx, onSw = false;
+    var tx, ty, c, k, idx, onSw = false, onO = false;
     for (ty = Math.floor(y0); ty <= Math.floor(y1); ty++) for (tx = Math.floor(x0); tx <= Math.floor(x1); tx++) {
       if (tx < 0 || ty < 0 || tx >= L.w || ty >= L.h) continue;
       k = ty * L.w + tx; c = L.g[k];
@@ -405,10 +416,19 @@
         }
       }
       else if (c === C.END) { st.won = true; ev(st, 'win', tx + 0.5, ty + 0.5); }
+      else if (c === C.BUB) {
+        onO = true;
+        if (!st.inO) {
+          // 방울: 닿으면 퐁 튀어 오르고 공중 점프·대시가 다시 채워진다
+          st.vy = -st.gd * P.BUBBLE; st.dashT = 0; st.lock = 0; st.onG = false; st.coy = 0; st.cut = false; st.ride = -1;
+          st.jumps = L.abil >= 1 ? 1 : 0; st.dashOK = true; st.inO = true;
+          ev(st, 'bubble', tx + 0.5, ty + 0.5);
+        }
+      }
       else if (c === C.GUP) { if (st.gd > 0) { st.gd = -1; st.onG = false; st.coy = 0; ev(st, 'grav', tx + 0.5, ty + 0.5); } }
       else if (c === C.GDN) { if (st.gd < 0) { st.gd = 1; st.onG = false; st.coy = 0; ev(st, 'grav', tx + 0.5, ty + 0.5); } }
     }
-    st.swT = onSw;
+    st.swT = onSw; st.inO = onO;
     // 순간이동 문: 몸 가운데가 들어가면 짝으로 나온다
     var cx = Math.floor(st.x + P.W / 2), cy = Math.floor(st.y + P.H / 2);
     c = code(L, cx, cy);

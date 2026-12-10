@@ -102,15 +102,18 @@
       for (var i = 0; i < n; i++) { var p = spot(1, 2, a + 6, 0); if (p) put(t, p[0], p[1], Math.max(1, Math.min(V.BLD[t].maxLv, L - 1))); }
     });
     // 꾸미기 조금
-    for (var di = 0; di < 5; di++) { var q = spot(1, 5, 11, 0); if (q) put(rnd() < 0.5 ? 'tree' : 'flower', q[0], q[1], 1); }
+    var DECO = { meadow: ['tree', 'flower', 'tree', 'pinw'], blossom: ['tree', 'flower', 'flower', 'pinw'], autumn: ['tree', 'tree', 'mushH', 'flower'], desert: ['tree', 'tree', 'flower', 'pinw'], snow: ['tree', 'snowman', 'tree', 'snowman'] }[o.theme || 'meadow'] || ['tree', 'flower'];
+    for (var di = 0; di < 5; di++) { var q = spot(1, 5, 11, 0); if (q) put(DECO[Math.floor(rnd() * DECO.length)], q[0], q[1], 1); }
     var lootBase = (o.loot || 1) * 170 * Math.pow(L, 1.7);
-    return { layout: out, L: L, loot: { fruit: Math.round(lootBase * (0.8 + rnd() * 0.5)), dew: Math.round(lootBase * (0.8 + rnd() * 0.5)) } };
+    var th = o.theme || 'meadow';
+    return { layout: out, L: L, theme: o.theme || 'meadow', loot: { fruit: Math.round(lootBase * (0.8 + rnd() * 0.5)), dew: Math.round(lootBase * (0.8 + rnd() * 0.5)) } };
   };
 
   V.STORY_N = 24;
+  V.STORY_THEME = ['meadow', 'blossom', 'autumn', 'meadow', 'desert', 'snow', 'autumn', 'snow']; // 성 레벨(1~8)마다 이야기 판의 땅
   V.storyBase = function (i) {
     var L = 1 + Math.floor(i / 3), j = i % 3;
-    var o = { seed: 5000 + i * 37, dm: (i < 6 ? [0.5, 0.6, 1.0] : [0.72, 0.9, 1.1])[j], lvf: (i < 6 ? [0.7, 0.85, 1.0] : [0.82, 0.92, 1.0])[j], gaps: j === 0 ? 2 : j === 1 ? 1 : 0, loot: 1.2 + j * 0.3 };
+    var o = { theme: V.STORY_THEME[L - 1], seed: 5000 + i * 37, dm: (i < 6 ? [0.5, 0.6, 1.0] : [0.72, 0.9, 1.1])[j], lvf: (i < 6 ? [0.7, 0.85, 1.0] : [0.82, 0.92, 1.0])[j], gaps: j === 0 ? 2 : j === 1 ? 1 : 0, loot: 1.2 + j * 0.3 };
     if (i === 0) { o.dm = 0; o.tiny = true; o.noTrap = true; }
     if (i === 1) { o.dm = 1; o.tiny = true; o.noTrap = true; }
     if (i === 2) { o.dm = 1; o.noTrap = true; }
@@ -123,9 +126,9 @@
   // 습격 상대 (내 성 레벨·트로피에 맞춤)
   V.raidBase = function (hq, tro, seed) {
     var rnd = V.rng(seed), L = Math.max(1, Math.min(V.MAXHQ, hq + (rnd() < 0.25 ? -1 : rnd() < 0.8 ? 0 : 1)));
-    var k = Math.min(1, tro / 600);
-    var base = V.genBase(L, { seed: seed + 11, dm: 0.55 + k * 0.55 + (rnd() - 0.5) * 0.15, lvf: 0.65 + k * 0.35, gaps: rnd() < 0.5 - k * 0.4 ? 2 : rnd() < 0.5 ? 1 : 0, loot: 1 + rnd() * 0.4 });
-    var names = ['도토리', '솔방울', '조약돌', '민들레', '보리', '감자', '옹달샘', '뭉게', '반디', '토리', '모래', '새싹'], ends = ['마을', '왕국', '성', '골짜기'];
+    var k = Math.min(1, tro / 600), th = V.THEME_IDS[Math.floor(V.rng(seed + 777)() * V.THEME_IDS.length)];
+    var base = V.genBase(L, { theme: th, seed: seed + 11, dm: 0.55 + k * 0.55 + (rnd() - 0.5) * 0.15, lvf: 0.65 + k * 0.35, gaps: rnd() < 0.5 - k * 0.4 ? 2 : rnd() < 0.5 ? 1 : 0, loot: 1 + rnd() * 0.4 });
+    var names = { meadow: ['도토리', '조약돌', '민들레', '보리', '감자', '옹달샘', '뭉게', '새싹'], blossom: ['벚꽃', '꽃잎', '나비', '봄비', '분홍', '솜사탕'], autumn: ['단풍', '솔방울', '밤송이', '호박', '은행잎', '다람쥐'], desert: ['모래', '선인장', '야자', '낙타', '햇살', '오아시스'], snow: ['눈송이', '고드름', '얼음', '털모자', '눈사람', '썰매'] }[th], ends = ['마을', '왕국', '성', '골짜기'];
     base.name = names[Math.floor(rnd() * names.length)] + ' ' + ends[Math.floor(rnd() * ends.length)];
     base.tro = Math.max(0, Math.round(tro + (rnd() - 0.5) * 40));
     base.buff = 1 + Math.min(1, tro / 1500) * 0.6;

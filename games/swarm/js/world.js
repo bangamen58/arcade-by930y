@@ -273,6 +273,7 @@
     else if (r < 0.016 * p.greed + 0.005) { if (p.hp < p.maxHp) pickup('heart', e.x, e.y); }
     else if (r < 0.016 * p.greed + 0.0065) pickup('magnet', e.x, e.y);
     else if (r < 0.016 * p.greed + 0.0072) pickup('bell', e.x, e.y);
+    else if (r < 0.016 * p.greed + 0.008) pickup('candy', e.x, e.y);
     if (w && w.evo && w.s.heal && p.hp < p.maxHp) { p.healAcc += 0.25; }
   }
   // 원 안의 모두를 맞힌다. hi>=0 이면 같은 무기로 hcd 초 안에 다시 맞지 않는다.
@@ -621,6 +622,10 @@
         else if (k.k === 'bell') {
           for (let j = 0; j < W.enN; j++) { const e = en[j]; if (!e.dead && !e.boss && W.inView(e.x, e.y, 20)) hurt(e, e.elite ? e.mhp * 0.3 : e.mhp + 1, null, 0, 0, 0); }
           vfx(0, p.x, p.y, Math.max(W.vw, W.vh) * 0.6, 0.5, 0, 1); sfx('nova');
+        } else if (k.k === 'candy') {
+          // 꽁꽁 사탕: 화면 안 장난꾸러기(대장 빼고)가 5초 동안 느려진다
+          for (let j = 0; j < W.enN; j++) { const e = en[j]; if (!e.dead && !e.boss && W.inView(e.x, e.y, 20)) e.slow = Math.max(e.slow, 5); }
+          vfx(0, p.x, p.y, Math.max(W.vw, W.vh) * 0.55, 0.6, 0, 3); sfx('pick'); SW.hook.on('candy');
         } else if (k.k === 'chest') W.openChest();
       }
     }

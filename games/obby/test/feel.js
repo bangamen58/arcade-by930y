@@ -116,6 +116,25 @@ ok('variable jump height', hTap < hFull * 0.6 && hFull > 2.2 && hFull < 2.6, 'ta
   ok('respawn at the checkpoint at once', !g.st.dead && Math.abs(g.st.x - (2.5 - P.W / 2)) < 0.01 && g.st.cr[0] === 0);
 })();
 
+// 7b. 슝 발판: 밟으면 세게 밀려 더 멀리 뛰고, 방울: 닿으면 튀어 오르며 공중 점프가 다시 생긴다
+(function () {
+  function far(row) {
+    const map = ['..............................', '..............................', '..............................', '.S............................', row];
+    const g = mk(map, 1); run(g, N, 5);
+    let n = 0; while (g.st.x < 4 && n++ < 200) O.step(g.L, g.st, RIGHT);
+    O.step(g.L, g.st, { l: false, r: true, jump: true, dash: false });
+    n = 0; while (!g.st.onG && !g.st.dead && n++ < 300) O.step(g.L, g.st, { l: false, r: true, jump: true, dash: false });
+    return g.st.x;
+  }
+  const plain = far('#####.........................'), boost = far('##}}}.........................');
+  ok('boost pad sends you further', boost > plain + 3, 'plain=' + plain.toFixed(1) + ' boost=' + boost.toFixed(1));
+  const g = mk(['.....', '.....', '..O..', '.....', '.....', '..S..', '#####'], 1); run(g, N, 5);
+  for (let i = 0; i < 40 && !g.st.inO; i++) { O.step(g.L, g.st, { l: false, r: false, jump: i < 20, dash: false }); if (!g.st.onG && !g.st.inO) g.st.jumps = 0; }
+  ok('bubble bounces and refills the air jump', g.st.inO && g.st.vy < -10 && g.st.jumps === 1, 'vy=' + g.st.vy.toFixed(1));
+  run(g, N, 3);
+  ok('bubble bounces once per touch', g.st.vy > -P.BUBBLE + 0.5);
+})();
+
 // 8. 코스 코드: 내보냈다 가져오면 같아야 한다 (전 스테이지)
 (function () {
   const W = require(path.join(__dirname, '..', 'js', 'levels.js')); let n = 0, bad = 0, len = 0;

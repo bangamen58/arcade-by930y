@@ -52,7 +52,7 @@
       b.type = 'button';
       const sw = el('i'); sw.style.background = 'linear-gradient(90deg,' + s.col[0] + ',' + s.col[1] + ')'; b.appendChild(sw);
       b.appendChild(el('b', '', s.name));
-      b.appendChild(el('small', '', open ? (d.st.wins[s.id] ? '깼어요! · ' : '') + s.d : '앞 무대를 깨면 열려요'));
+      b.appendChild(el('small', '', open ? (d.st.wins[s.id] ? '★ 깼어요!' : s.d) : '앞 무대를 깨면 열려요'));
       click(b, function () { if (open) { selStage = i; UI.menu(); } });
       sg.appendChild(b);
     });

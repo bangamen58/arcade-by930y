@@ -23,7 +23,7 @@
   };
   S.kartMesh = function (ch, body) {
     var key = ch + '_' + body;
-    if (!kartMeshes[key]) kartMeshes[key] = G.mesh(K.buildBody(body, K.CHARS[ch].col));
+    if (!kartMeshes[key]) kartMeshes[key] = G.mesh(K.buildBody(body, K.CHARS[ch].col, ch));
     return kartMeshes[key];
   };
   S.charMesh = function (ch) { if (!meshes['c' + ch]) meshes['c' + ch] = G.mesh(K.buildChar(ch)); return meshes['c' + ch]; };

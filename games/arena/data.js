@@ -54,7 +54,16 @@
     { id: 'sand', emoji: '🏜️', name: '모래 미로', seed: 23, walls: 21, wallLen: 6, bushes: 5, water: 0, crates: 4,
       theme: { bg: '#8a6a3a', f1: '#f3d98f', f2: '#ecd083', wall: '#a8603a', top: '#de9a68', bush: '#8f9f36', bush2: '#a9b84a', water: '#5cc3f0' } },
     { id: 'snow', emoji: '❄️', name: '눈꽃 호수', seed: 37, walls: 8, wallLen: 3, bushes: 12, water: 6, crates: 4,
-      theme: { bg: '#5a7393', f1: '#eef6fc', f2: '#e1eef8', wall: '#6f8bb3', top: '#a9c2e0', bush: '#4fa58f', bush2: '#6cc0a8', water: '#7fd0f5' } }
+      theme: { bg: '#5a7393', f1: '#eef6fc', f2: '#e1eef8', wall: '#6f8bb3', top: '#a9c2e0', bush: '#4fa58f', bush2: '#6cc0a8', water: '#7fd0f5' } },
+    // 새 맵(2026-12). feature 는 맵마다 다른 지형(같은 씨앗이면 어느 기기에서나 같은 모양).
+    { id: 'candy', emoji: '🍭', name: '사탕 동산', seed: 53, walls: 7, wallLen: 3, bushes: 8, water: 2, crates: 4, feature: 'pillars',
+      theme: { bg: '#9c4f86', f1: '#ffe3f0', f2: '#ffd6ea', wall: '#d9579a', top: '#ff9ccb', bush: '#b77fe0', bush2: '#d9adff', water: '#8fe6d6' } },
+    { id: 'forest', emoji: '🍄', name: '반딧불 숲', seed: 71, walls: 10, wallLen: 4, bushes: 7, water: 2, crates: 4, feature: 'ring',
+      theme: { bg: '#16241e', f1: '#79a860', f2: '#71a058', wall: '#6b4f36', top: '#94714f', bush: '#2f7a4c', bush2: '#46985f', water: '#4aa3c9' } },
+    { id: 'coral', emoji: '🐠', name: '산호 바다', seed: 89, walls: 9, wallLen: 3, bushes: 8, water: 1, crates: 4, feature: 'river',
+      theme: { bg: '#0d4a68', f1: '#cdeee6', f2: '#c1e7de', wall: '#e06a7e', top: '#ff9fa6', bush: '#2a9a78', bush2: '#45c18f', water: '#2f8fd0' } },
+    { id: 'autumn', emoji: '🍁', name: '단풍 언덕', seed: 97, walls: 9, wallLen: 4, bushes: 9, water: 2, crates: 4, feature: 'bends',
+      theme: { bg: '#5e3a1c', f1: '#f3d79a', f2: '#ecce8c', wall: '#8a5a3a', top: '#c38d5c', bush: '#d9622b', bush2: '#f28c3a', water: '#66c4e6' } }
   ];
 
   function rng(seed) {
@@ -65,6 +74,32 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+  }
+
+  // 맵마다 다른 지형(왼쪽 위 1/4 에만 놓고 네 귀퉁이로 펼친다). put 이 가운데 길·광장·출발 자리는 비워 둔다.
+  function feature(kind, R, ri, put, q, H, c) {
+    var x, y, k, a, r;
+    if (kind === 'pillars') { // 사탕 기둥: 바둑판처럼 띄엄띄엄
+      for (y = 3; y < H - 1; y += 3) for (x = 3; x < H - 1; x += 3) if (R() < 0.7) put(x, y, 1);
+    } else if (kind === 'ring') { // 가운데를 두르는 풀숲 고리(군데군데 틈)
+      for (r = 6.4; r <= 7.4; r += 1) for (a = Math.PI; a <= Math.PI * 1.5 + 0.01; a += 0.11) {
+        if (R() < 0.18) continue;
+        put(Math.round(c + Math.cos(a) * r), Math.round(c + Math.sin(a) * r), 2);
+      }
+    } else if (kind === 'river') { // 가로지르는 물길(징검다리 틈 두 곳)
+      var y0 = 8 + ri(2), g1 = 2 + ri(4), g2 = 9 + ri(4);
+      for (x = 1; x < H - 1; x++) {
+        if ((x >= g1 && x <= g1 + 1) || (x >= g2 && x <= g2 + 1)) continue;
+        put(x, y0, 3); put(x, y0 + 1, 3);
+      }
+    } else if (kind === 'bends') { // ㄱ자 담
+      for (k = 0; k < 3; k++) {
+        x = 2 + ri(10); y = 2 + ri(10);
+        var dx = R() < 0.5 ? 1 : -1, dy = R() < 0.5 ? 1 : -1;
+        for (a = 0; a < 3; a++) put(x + a * dx, y, 1);
+        for (a = 1; a < 3; a++) put(x + 2 * dx, y + a * dy, 1);
+      }
+    }
   }
 
   // 칸 종류: 0 바닥, 1 벽, 2 풀숲, 3 물(못 지나가지만 탄은 지나감). 상자는 crates 목록으로 따로 준다.
@@ -95,6 +130,7 @@
         var hor = R() < 0.5, len = 2 + ri(def.wallLen - 1);
         for (k = 0; k < len; k++) put(hor ? x + k : x, hor ? y : y + k, 1);
       }
+      if (def.feature) feature(def.feature, R, ri, put, q, H, c);
       for (i = 0; i < def.water; i++) {
         x = 2 + ri(H - 4); y = 2 + ri(H - 4); w = 2 + ri(2); h = 2 + ri(2);
         for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) put(x + xx, y + yy, 3);

@@ -170,7 +170,32 @@
         [2.9, 135, 'frog:2 burr:3 cloud:2 bee:2'], [3.3, 165, 'mochi:2 snow:1 burr:3 ghost:1'], [3.5, 185, 'hat:1 frog:2 cloud:3 mochi:1'],
         [4.0, 215, 'snow:2 balloon:2 bat:3 burr:3'], [4.5, 255, 'ghost:3 hat:2 mochi:2 bee:4'], [4.8, 275, 'turtle:1 snow:2 balloon:2 burr:4'],
         [5.4, 315, 'hat:2 bat:5 mochi:2 frog:2'], [6.0, 355, 'turtle:1 snow:2 ghost:4 balloon:3'], [6.4, 375, 'turtle:2 hat:2 burr:5 cloud:4'],
-        [7.4, 405, 'turtle:2 snow:3 bat:5 mochi:3'], [8.2, 425, 'turtle:2 snow:3 hat:2 bat:5 balloon:3 ghost:4']]) }
+        [7.4, 405, 'turtle:2 snow:3 bat:5 mochi:3'], [8.2, 425, 'turtle:2 snow:3 hat:2 bat:5 balloon:3 ghost:4']]) },
+    // 새 무대 셋: 규칙은 그대로, 바닥·장애물·떠다니는 것·장난꾸러기 빛깔만 다르다. 앞 무대를 깨면 열린다.
+    { id: 'candy', name: '사탕 마을', d: '알록달록 달콤한 길', hp: 1.25, star: 1.9, seed: 51, obC: 240, obP: 0.3, obJ: 60, obR0: 24, obR1: 36,
+      col: ['#ffc9de', '#ffb3cf'], boss: ['kingjelly', 'shroomking', 'thunder', 'snowking', 'hatking'],
+      waves: waves([
+        [1.3, 45, 'jelly:3 bjelly:2'], [1.8, 65, 'jelly:2 bjelly:2 bee:2'], [2.3, 90, 'bjelly:2 mochi:1 bee:2 cloud:1'], [2.4, 105, 'mochi:1 balloon:1 cloud:3 bjelly:2'],
+        [2.9, 135, 'balloon:2 burr:2 mochi:1 cloud:2'], [3.3, 165, 'mochi:2 frog:1 bee:3 bjelly:2'], [3.5, 185, 'balloon:2 hat:1 cloud:3 mochi:1'],
+        [4.0, 215, 'mochi:3 burr:3 balloon:2 bee:3'], [4.5, 255, 'ghost:2 balloon:3 hat:1 bjelly:3'], [4.8, 275, 'turtle:1 mochi:3 bat:3 balloon:2'],
+        [5.4, 315, 'hat:2 bat:4 mochi:2 balloon:3'], [6.0, 355, 'turtle:1 snow:1 ghost:3 balloon:3 bee:4'], [6.4, 375, 'turtle:2 hat:2 mochi:4 bat:4'],
+        [7.4, 405, 'turtle:2 mochi:4 balloon:4 bat:4'], [8.2, 425, 'turtle:2 snow:2 hat:2 bat:5 balloon:4 mochi:3']]) },
+    { id: 'night', name: '반딧불 정원', d: '반짝반짝 밤 정원', hp: 1.3, star: 2.2, seed: 67, obC: 210, obP: 0.4, obJ: 34, obR0: 30, obR1: 44,
+      col: ['#3f6f7a', '#35606c'], boss: ['thunder', 'shroomking', 'kingjelly', 'snowking', 'hatking'],
+      waves: waves([
+        [1.3, 45, 'jelly:2 bjelly:2 bat:1'], [1.8, 65, 'bat:2 bjelly:2 cloud:1'], [2.3, 90, 'ghost:2 bat:2 bjelly:2'], [2.4, 105, 'ghost:3 cloud:2 shroom:1'],
+        [2.9, 135, 'bat:3 frog:1 ghost:2 shroom:1'], [3.3, 165, 'hat:1 ghost:3 burr:2 bat:2'], [3.5, 185, 'frog:2 bat:4 cloud:2 mochi:1'],
+        [4.0, 215, 'ghost:4 hat:1 shroom:2 bat:3'], [4.5, 255, 'balloon:2 ghost:3 bat:4 hat:1'], [4.8, 275, 'turtle:1 ghost:4 frog:2 bat:3'],
+        [5.4, 315, 'hat:2 bat:5 ghost:3 shroom:2'], [6.0, 355, 'turtle:1 snow:1 ghost:4 bat:5'], [6.4, 375, 'turtle:2 hat:2 ghost:4 bat:5'],
+        [7.4, 405, 'turtle:2 snow:2 ghost:5 bat:5'], [8.2, 425, 'turtle:2 snow:2 hat:3 bat:6 ghost:5 balloon:2']]) },
+    { id: 'sea', name: '산호 바다', d: '뽀글뽀글 바닷속 마을', hp: 1.35, star: 2.5, seed: 79, obC: 250, obP: 0.32, obJ: 64, obR0: 24, obR1: 38,
+      col: ['#7fd3cc', '#6cc5c0'], boss: ['snowking', 'kingjelly', 'thunder', 'shroomking', 'hatking'],
+      waves: waves([
+        [1.3, 45, 'bjelly:3 jelly:2'], [1.8, 65, 'bjelly:3 burr:1 jelly:1'], [2.3, 90, 'bjelly:2 frog:1 burr:2'], [2.4, 105, 'frog:2 cloud:2 bjelly:3'],
+        [2.9, 135, 'burr:3 frog:2 bjelly:2 shroom:1'], [3.3, 165, 'turtle:1 burr:3 cloud:2 frog:1'], [3.5, 185, 'hat:1 frog:2 bjelly:3 mochi:1'],
+        [4.0, 215, 'turtle:1 burr:4 frog:2 balloon:1'], [4.5, 255, 'ghost:2 hat:2 bjelly:3 burr:3'], [4.8, 275, 'turtle:2 frog:3 burr:4'],
+        [5.4, 315, 'hat:2 bjelly:4 turtle:1 burr:4'], [6.0, 355, 'turtle:2 snow:1 frog:3 burr:4'], [6.4, 375, 'turtle:2 hat:3 burr:5 bjelly:3'],
+        [7.4, 405, 'turtle:3 snow:2 burr:5 frog:3'], [8.2, 425, 'turtle:3 snow:2 hat:3 burr:5 frog:3 bat:3']]) }
   ];
 
   // 정해진 때에 일어나는 일 (초, 종류, 대상, 수)
@@ -215,6 +240,9 @@
     Q('win1', '15분을 버텨 무대 하나 깨기', function (S) { return [cnt(S.wins), 1]; }, { h: 'pogeun' }),
     Q('win2', '속삭이는 숲 깨기', function (S) { return [S.wins.forest ? 1 : 0, 1]; }, { h: 'pokjuk' }),
     Q('win3', '반짝 얼음 호수 깨기', function (S) { return [S.wins.ice ? 1 : 0, 1]; }, { star: 500 }),
+    Q('win4', '사탕 마을 깨기', function (S) { return [S.wins.candy ? 1 : 0, 1]; }, { star: 600 }),
+    Q('win5', '반딧불 정원 깨기', function (S) { return [S.wins.night ? 1 : 0, 1]; }, { star: 800 }),
+    Q('win6', '산호 바다 깨기', function (S) { return [S.wins.sea ? 1 : 0, 1]; }, { star: 1000 }),
     Q('end20', '끝없는 도전에서 20분 버티기', function (S) { return [S.bestTime, 1200]; }, { star: 800 }),
     Q('k100', '장난꾸러기 모두 100 물리치기', function (S) { return [S.kills, 100]; }, { star: 30 }),
     Q('k1000', '장난꾸러기 모두 1,000 물리치기', function (S) { return [S.kills, 1000]; }, { w: 'mine' }),
