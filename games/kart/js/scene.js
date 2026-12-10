@@ -8,7 +8,7 @@
   var OUT = { out: 0.03, flat: true, tint: [0.2, 0.15, 0.18] };
   var LIGHT = (function () { var l = Math.hypot(0.45, 0.8, 0.35); return [0.45 / l, 0.8 / l, 0.35 / l]; })();
   var alphaB, addB, meshes = {}, kartMeshes = {}, cur = null, env = { vp: vp, light: LIGHT, amb: 0.5, dif: 0.7, fogC: [1, 1, 1], fog: [100, 500] };
-  var ROLL = { gumball: 1.3, snowball: 1.3, weed: 1.2, marble: 1.2, lavarock: 1.2, asteroid: 1.3, gearm: 1.4 };
+  var ROLL = { gumball: 1.3, snowball: 1.3, weed: 1.2, marble: 1.2, lavarock: 1.2, asteroid: 1.3, gearm: 1.4, coconut: 1.2, acorn: 1.2 };
 
   S.init = function (canvas) {
     if (!G.init(canvas)) return false;
@@ -105,15 +105,26 @@
     if (Math.abs(ox) < 1.6 && oy < 2.2) return;
     p = spawn(k.x + sh * 26 + ch * ox, k.y + oy, k.z + ch * 26 - sh * ox, -sh * 14, 0, -ch * 14, 0.4, 0.03, 0, C.white, a, true, 0); if (p) p.len = 2.6;
   }
-  // 날씨: 카메라 둘레에 눈·불티가 떠다닌다
+  // 날씨: 카메라 둘레에 눈·불티·낙엽·물방울·꽃가루·반딧불이 떠다닌다
+  var WX = {
+    snow: { n: 70, col: [[1, 1, 1]], up: -1, s: 0.11, add: false, sway: 0.8 },
+    ember: { n: 70, col: [[1, 0.6, 0.15], [1, 0.8, 0.3]], up: 1, s: 0.09, add: true, sway: 0.8 },
+    leaf: { n: 60, col: [[1, 0.42, 0.16], [1, 0.7, 0.13], [0.9, 0.28, 0.15], [0.95, 0.55, 0.1]], up: -0.5, s: 0.2, add: false, sway: 2.2 },
+    bubble: { n: 60, col: [[0.85, 0.97, 1], [0.7, 0.9, 1]], up: 1.2, s: 0.16, add: true, sway: 0.5 },
+    confetti: { n: 80, col: [[1, 0.3, 0.55], [1, 0.85, 0.25], [0.3, 0.8, 1], [0.5, 0.95, 0.45], [0.75, 0.55, 1]], up: -0.7, s: 0.13, add: false, sway: 1.5 },
+    firefly: { n: 45, col: [[0.85, 1, 0.45], [1, 0.95, 0.5]], up: 0.15, s: 0.1, add: true, sway: 1.6 }
+  };
   function weatherFx(dt) {
-    var w = cur.th.weather, c = S.cam; if (!w) return;
-    if (!S.weather) { S.weather = []; for (var i = 0; i < 70; i++) S.weather.push({ x: (Math.random() - 0.5) * 60, y: Math.random() * 22, z: (Math.random() - 0.5) * 60, v: 2 + Math.random() * 3, ph: Math.random() * 6 }); }
-    var col = w === 'snow' ? C.white : C.orange, up = w === 'ember' ? 1 : -1;
+    var w = cur.th.weather, c = S.cam, W = WX[w]; if (!W) return;
+    if (!S.weather) { S.weather = []; for (var i = 0; i < W.n; i++) S.weather.push({ x: (Math.random() - 0.5) * 60, y: Math.random() * 22, z: (Math.random() - 0.5) * 60, v: 2 + Math.random() * 3, ph: Math.random() * 6, c: W.col[i % W.col.length] }); }
+    var B = W.add ? addB : alphaB;
     S.weather.forEach(function (f) {
-      f.y += up * f.v * dt; if (f.y < 0) f.y += 22; if (f.y > 22) f.y -= 22;
-      var x = c.x + ((f.x - c.x) % 60 + 90) % 60 - 30 + Math.sin(c.t + f.ph) * 0.8, z = c.z + ((f.z - c.z) % 60 + 90) % 60 - 30, s = w === 'snow' ? 0.11 : 0.09;
-      (w === 'snow' ? alphaB : addB).quad(x, c.y - 6 + f.y, z, c.rx * s, c.ry * s, c.rz * s, c.ux * s, c.uy * s, c.uz * s, col[0], col[1], col[2], 0.9);
+      f.y += W.up * f.v * dt; if (f.y < 0) f.y += 22; if (f.y > 22) f.y -= 22;
+      var sw = Math.sin(c.t * 1.7 + f.ph), x = c.x + ((f.x - c.x) % 60 + 90) % 60 - 30 + sw * W.sway, z = c.z + ((f.z - c.z) % 60 + 90) % 60 - 30 + Math.cos(c.t * 1.3 + f.ph) * W.sway * 0.5, s = W.s;
+      var a = w === 'firefly' ? 0.45 + 0.55 * Math.max(0, Math.sin(c.t * 3 + f.ph * 2)) : 0.9;
+      // 낙엽·꽃가루는 팔랑팔랑 납작해졌다 넓어졌다
+      var fl = w === 'leaf' || w === 'confetti' ? 0.35 + 0.65 * Math.abs(Math.sin(c.t * 4 + f.ph)) : 1;
+      B.quad(x, c.y - 6 + f.y, z, c.rx * s * fl, c.ry * s * fl, c.rz * s * fl, c.ux * s, c.uy * s, c.uz * s, f.c[0], f.c[1], f.c[2], a);
     });
   }
 
@@ -146,7 +157,7 @@
     // 빨라질수록 차가 앞으로 튀어 나가고 화면이 넓어진다
     c.kick = Math.max(0, (c.kick || 0) - dt * 2.2);
     c.spf = (c.spf || 0) + (spf - (c.spf || 0)) * Math.min(1, dt * 3);
-    dist += c.fovK * 0.5 + c.kick * 0.9 + c.spf * 0.35; hgt -= c.spf * 0.25;
+    dist += c.fovK * 0.6 + c.kick * 1.1 + c.spf * 0.45; hgt -= c.spf * 0.35;
     var chase = c.mode === 'chase' && race.phase !== 'count';
     c.roll = (c.roll || 0) + ((chase ? -(k.steer * 0.035 + k.drift * 0.05) : 0) - (c.roll || 0)) * Math.min(1, dt * 4);
     if (chase && dt > 0) c.shake = Math.max(c.shake, (spf > 0.9 ? 0.018 : 0) + c.fovK * 0.05);
@@ -154,7 +165,7 @@
     if (c.shake > 0) c.shake = Math.max(0, c.shake - dt * 0.8);
     c.x = k.x - sh * dist; c.z = k.z - ch * dist; c.y = c.ty + hgt + shk;
     var slope = k.air ? 0 : k.slope;
-    var hf = (58 + c.spf * c.spf * 12 + c.fovK * 15) * Math.PI / 180, vf = portrait ? Math.min(1.72, 2 * Math.atan(Math.tan(hf / 2) / asp)) : hf / Math.max(1, Math.min(asp, 1.9) / 1.6);
+    var hf = (57 + c.spf * c.spf * 17 + c.fovK * 20) * Math.PI / 180, vf = portrait ? Math.min(1.72, 2 * Math.atan(Math.tan(hf / 2) / asp)) : hf / Math.max(1, Math.min(asp, 1.9) / 1.6);
     M.persp(proj, vf, asp, 0.4, 1900);
     M.look(view, c.x, c.y, c.z, k.x + sh * lookA, c.ty + lookY + slope * lookA * 0.7, k.z + ch * lookA, c);
     M.trs(rollM, 0, 0, 0, 0, 0, c.roll || 0, 1); M.mul(pr2, proj, rollM); M.mul(vp, pr2, view);
@@ -207,11 +218,18 @@
     gl.polygonOffset(-2, -4); G.draw(cur.decal, null, { unlit: 0.85 + 0.15 * Math.sin(t * 9) }); gl.disable(gl.POLYGON_OFFSET_FILL);
     G.draw(cur.props, null);
     // 상자·물건·장애물
-    for (i = 0; i < race.boxes.length; i++) { var b = race.boxes[i]; if (b.t > 0) continue; M.trs(wm, b.x, b.y + 1.3 + Math.sin(t * 3 + i) * 0.15, b.z, t * 1.6 + i, 0.3, 0.3, 1); G.draw(meshes.i_box, wm); shadow(b.x, b.y, b.z, 0.8, 0.25); }
+    for (i = 0; i < race.boxes.length; i++) {
+      var b = race.boxes[i]; if (b.t > 0) continue;
+      var by = b.y + 1.3 + Math.sin(t * 3 + i) * 0.15, gq = 1.9 + Math.sin(t * 5 + i) * 0.25, hue = (t * 0.5 + i * 0.13) % 1;
+      M.trs(wm, b.x, by, b.z, t * 1.6 + i, 0.3, 0.3, 1); G.draw(meshes.i_box, wm); shadow(b.x, b.y, b.z, 0.8, 0.25);
+      // 무지개빛으로 은은하게 빛나는 둘레
+      addB.quad(b.x, by, b.z, c.rx * gq, c.ry * gq, c.rz * gq, c.ux * gq, c.uy * gq, c.uz * gq, 0.6 + 0.4 * Math.sin(hue * 6.28), 0.6 + 0.4 * Math.sin(hue * 6.28 + 2.1), 0.6 + 0.4 * Math.sin(hue * 6.28 + 4.2), 0.28);
+      if (!pause && Math.random() < dt * 3) spawn(b.x + (Math.random() - 0.5) * 1.6, by + (Math.random() - 0.5) * 1.6, b.z + (Math.random() - 0.5) * 1.6, 0, 1.2, 0, 0.5, 0.16, -0.2, C.yellow, 1, true, 0);
+    }
     for (i = 0; i < race.items.length; i++) {
       var e = race.items[i];
-      if (e.type === 'ball') { M.trs(wm, e.x, e.y, e.z, e.vd, e.age * 14, 0, 1); G.draw(meshes.i_ball, wm); }
-      else if (e.type === 'bee') { M.trs(wm, e.x, e.y, e.z, e.vd, 0, Math.sin(e.age * 20) * 0.2, 1.1); G.draw(meshes.i_bee, wm); }
+      if (e.type === 'ball') { M.trs(wm, e.x, e.y, e.z, e.vd, e.age * 14, 0, 1); G.draw(meshes.i_ball, wm); if (!pause && Math.random() < dt * 30) spawn(e.x, e.y, e.z, 0, 0.5, 0, 0.35, 0.35, -0.6, C.blue, 0.7, true, 0); }
+      else if (e.type === 'bee') { M.trs(wm, e.x, e.y, e.z, e.vd, 0, Math.sin(e.age * 20) * 0.2, 1.1); G.draw(meshes.i_bee, wm); if (!pause && Math.random() < dt * 25) spawn(e.x, e.y, e.z, 0, 0.3, 0, 0.5, 0.14, -0.1, C.yellow, 1, true, 0); }
       else { M.trs(wm, e.x, e.gy, e.z, e.id, 0, 0, 1.1); G.draw(meshes.i_soap, wm); }
       shadow(e.x, e.gy, e.z, 0.7, 0.25);
     }
@@ -221,6 +239,9 @@
       if (ROLL[m.k]) { if (m.k === 'gearm') M.trs(wm, m.x, m.y + ROLL[m.k], m.z, m.ang, 0, m.roll * m.dir, 1); else M.trs(wm, m.x, m.y + ROLL[m.k], m.z, side, m.roll * 1.2, 0, 1); }
       else if (m.k === 'car') M.trs(wm, m.x, m.y, m.z, m.ang, 0, 0, 1);
       else if (m.k === 'starm') M.trs(wm, m.x, m.y + Math.sin(t * 4) * 0.2, m.z, t * 2, 0, 0, 1);
+      else if (m.k === 'teacup') M.trs(wm, m.x, m.y, m.z, t * 2.5 + i, 0, 0, 1);
+      else if (m.k === 'jelly') { var js = 1 + Math.sin(t * 4 + i) * 0.08; M.trs(wm, m.x, m.y + 0.5 + Math.sin(t * 2 + i) * 0.5, m.z, side, 0, 0, js, 2 - js, js); }
+      else if (m.k === 'fishm') M.trs(wm, m.x, m.y + Math.sin(t * 3 + i) * 0.3, m.z, side + Math.sin(t * 9) * 0.15, 0, 0, 1);
       else M.trs(wm, m.x, m.y + Math.abs(Math.sin(t * 8 + i)) * 0.12, m.z, side, 0, 0, 1);
       G.draw(meshes['m_' + m.k], wm); shadow(m.x, m.y, m.z, m.r, 0.3);
     }
@@ -233,7 +254,7 @@
       drawKart(o, t, dt, o.pepper > 0 ? { add: [0.25 + 0.15 * Math.sin(t * 20), 0.05, 0] } : null);
       if (o.fall <= 0) shadow(o.x, o.gy, o.z, 1.15 * clamp(1 - (o.y - o.gy) * 0.08, 0.5, 1), 0.38, o);
     }
-    if (!pause) { var hu = race.human; if (hu && race.phase !== 'count') { var hf2 = hu.boost > 0 || hu.wings > 0 || hu.pepper > 0, sr = hf2 ? 170 : Math.max(0, hu.sp / race.V - 0.8) * 160; if (sr > 0 && Math.random() < dt * sr) streak(hu, hf2 ? 0.7 : 0.32); if (hf2 && Math.random() < dt * 90) streak(hu, 0.5); } stepParts(dt); }
+    if (!pause) { var hu = race.human; if (hu && race.phase !== 'count') { var hf2 = hu.boost > 0 || hu.wings > 0 || hu.pepper > 0, sr = hf2 ? 220 : Math.max(0, hu.sp / race.V - 0.7) * 200; if (sr > 0 && Math.random() < dt * sr) streak(hu, hf2 ? 0.7 : 0.32); if (hf2 && Math.random() < dt * 90) streak(hu, 0.5); } stepParts(dt); }
     drawParts(c); weatherFx(dt);
     // 반투명한 것들
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-3, -6);

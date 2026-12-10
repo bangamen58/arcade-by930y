@@ -11,6 +11,7 @@
   K.buildScene = function (T) {
     var def = T.def, th = K.THEMES[def.theme], P = T.main, N = P.n, hw = T.hw, fall = T.edge === 'fall', isVoid = th.base === null, base = T.base;
     var m = new MB(), mB = new MB(), mD = new MB(), rnd = K.rng(hash(def.id)), i, j, q;
+    var gc0 = K.hex(th.ground[0]), tuft = th.tuft !== undefined ? th.tuft : isVoid ? null : gc0[1] > gc0[0] + 0.05 && gc0[1] > gc0[2] ? 'grass' : 'pebble';
     function pt(Q, a, lat, dy) { return [Q.x[a] + Q.vnx[a] * lat, Q.y[a] + (dy || 0), Q.z[a] + Q.vnz[a] * lat]; }
     function strip(mb, Q, a, b, l0, l1, d0, d1, col, up) { mb.quad(pt(Q, a, l0, d0), pt(Q, a, l1, d1), pt(Q, b, l1, d1), pt(Q, b, l0, d0), col, up === undefined ? true : up); }
     function skirtW(y) { return fall ? 1.5 + (y - base) * 0.3 : 5 + (y - base) * 1.25; }
@@ -44,11 +45,17 @@
         }
         var skip = inBranch((e0[0] + e1[0]) / 2, (e0[2] + e1[2]) / 2, 0.4);
         if (tun) continue;
-        if (!fall && !skip) { var wc = th.wall[i & 1]; m.quad(e0, e1, [e1[0], e1[1] + 0.9, e1[2]], [e0[0], e0[1] + 0.9, e0[2]], wc, [-q * P.vnx[i] * 0.6, 0.8, -q * P.vnz[i] * 0.6]); }
-        if (fall && (P.fl[i] & FL.RAIL) && !skip) {
-          var r0 = pt(P, i, q * (hw + mg)), r1 = pt(P, j, q * (hw + mgj)), rc = th.wall[0];
-          m.quad([r0[0], r0[1] + 0.55, r0[2]], [r1[0], r1[1] + 0.55, r1[2]], [r1[0], r1[1] + 0.95, r1[2]], [r0[0], r0[1] + 0.95, r0[2]], rc, [0, 1, 0]);
-          if (!(i & 1)) { m.at(r0[0], r0[1], r0[2], 0, 1); m.cyl(0, 0, 0, 0.12, 0.12, 0.95, th.wall[1], 5); m.at(); }
+        if (!fall && !skip) {
+          var wc = th.wall[i & 1]; m.quad(e0, e1, [e1[0], e1[1] + 0.9, e1[2]], [e0[0], e0[1] + 0.9, e0[2]], wc, [-q * P.vnx[i] * 0.6, 0.8, -q * P.vnz[i] * 0.6]);
+          // 담 위 반짝 기둥: 3토막마다 하나씩 휙휙 지나가서 빠르기가 느껴진다
+          if (i % 3 === 0) { m.at(e0[0], e0[1] + 0.9, e0[2], 0, 1); m.cyl(0, 0, 0, 0.16, 0.12, 0.9, '#f4f4f8', 6); m.unlit = true; m.ball(0, 1.0, 0, 0.22, 0.22, 0.22, th.rum[0] === '#ffffff' ? th.rum[1] : th.rum[0], 6); m.unlit = false; m.at(); }
+        }
+        // 길가 풀·낙엽·조약돌 무늬(땅이 밋밋하지 않게, 지나갈 때 휙휙 보이게)
+        if (tuft && !tun && mg > 2.5 && !skip) for (var tf = 0; tf < 3; tf++) {
+          var tl = q * (hw + 0.9 + rnd() * (mg - 1.4)), tx = P.x[i] + P.vnx[i] * tl + P.tx[i] * rnd() * 3, tz = P.z[i] + P.vnz[i] * tl + P.tz[i] * rnd() * 3, ty = P.y[i] + 0.02, ta = rnd() * 6.28;
+          if (tuft === 'grass') { var gcol = sh(g, rnd() < 0.5 ? 0.78 : 1.18), gh = 0.3 + rnd() * 0.3; for (var bl = 0; bl < 3; bl++) { var ba = ta + bl * 2.1, bx = Math.cos(ba) * 0.09, bz = Math.sin(ba) * 0.09; mD.tri([tx - bz, ty, tz + bx], [tx + bz, ty, tz - bx], [tx + bx * 2, ty + gh, tz + bz * 2], gcol); } }
+          else { var pc = tuft === 'leaf' ? ['#ff5a2a', '#ffb020', '#e8402a', '#c8602a'][rnd() * 4 | 0] : sh(g, rnd() < 0.5 ? 0.8 : 1.12), pr = tuft === 'leaf' ? 0.34 : 0.14 + rnd() * 0.12, ca = Math.cos(ta) * pr, sa = Math.sin(ta) * pr;
+            mD.quad([tx - ca, ty, tz - sa], [tx - sa * 0.6, ty, tz + ca * 0.6], [tx + ca, ty, tz + sa], [tx + sa * 0.6, ty, tz - ca * 0.6], pc, true); }
         }
       }
       // 굴: 안쪽 둥근 천장 + 바깥 흙덮개
@@ -64,6 +71,8 @@
         var first = !(P.fl[(i + N - 1) % N] & FL.TUN), last = !(P.fl[(j + 1) % N] & FL.TUN);
         if (first || last) { var e = first ? i : j, we = first ? w0 : w1; for (q = 0; q < 8; q++) { var b0 = Math.PI * q / 8, b1 = Math.PI * (q + 1) / 8; m.quad(pt(P, e, we * Math.cos(b0), H * Math.sin(b0)), pt(P, e, we * Math.cos(b1), H * Math.sin(b1)), pt(P, e, (we + 1.6) * Math.cos(b1), (H + 1.6) * Math.sin(b1)), pt(P, e, (we + 1.6) * Math.cos(b0), (H + 1.6) * Math.sin(b0)), q & 1 ? th.rum[0] : th.rum[1]); } }
       }
+      // 낭떠러지 길: 길 가장자리에 빛 구슬
+      if (fall && i % 2 === 0 && !(P.fl[i] & FL.TUN)) { mD.unlit = true; for (q = -1; q <= 1; q += 2) { var lp = pt(P, i, q * (hw - 0.4), 0.06); mD.quad([lp[0] - 0.22, lp[1], lp[2] - 0.22], [lp[0] + 0.22, lp[1], lp[2] - 0.22], [lp[0] + 0.22, lp[1], lp[2] + 0.22], [lp[0] - 0.22, lp[1], lp[2] + 0.22], i % 4 ? '#ffffff' : th.wall[0], true); } mD.unlit = false; }
       // 가운데 점선
       if (i % 4 < 2 && !(P.fl[i] & FL.RAMP) && !th.rainbow) strip(mD, P, i, j, -0.18, 0.18, 0.02, 0.02, '#ffffff');
       if (P.fl[i] & FL.RAMP) { mD.unlit = true; mD.tri(pt(P, i, -2.2, 0.03), pt(P, j, 0, 0.03), pt(P, i, 2.2, 0.03), '#ffffff'); mD.unlit = false; }
@@ -176,14 +185,21 @@
     for (i = 0; i < n; i++) { var a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n; m.tri([Math.cos(a) * R, 800, Math.sin(a) * R], [Math.cos(b) * R, 800, Math.sin(b) * R], [0, 900, 0], top); }
     // 별
     if (th.night || th.stars) for (i = 0; i < 170; i++) { var az = rnd() * 6.283, el = 0.08 + rnd() * 1.3, d = 860, x = Math.cos(az) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(az) * Math.cos(el) * d, s = 1.5 + rnd() * 3; m.tri([x - s, y, z], [x + s, y, z + s], [x, y + s * 1.6, z], rnd() < 0.2 ? '#ffe8a0' : '#ffffff'); }
+    // 바닷속: 해 대신 위에서 내려오는 빛줄기
+    if (th.under) {
+      for (i = 0; i < 16; i++) { var ra = rnd() * 6.283, rw = 0.02 + rnd() * 0.03, rr = 880, rc = mix(th.sky[1], '#ffffff', 0.3 + rnd() * 0.2);
+        m.quad([Math.cos(ra) * rr, 60, Math.sin(ra) * rr], [Math.cos(ra + rw) * rr, 60, Math.sin(ra + rw) * rr], [Math.cos(ra + rw * 3) * rr * 0.6, 820, Math.sin(ra + rw * 3) * rr * 0.6], [Math.cos(ra + rw * 2) * rr * 0.6, 820, Math.sin(ra + rw * 2) * rr * 0.6], rc); }
+    }
     // 해·달
+    if (!th.under) {
     var sa = 0.9, se = th.night ? 0.5 : 0.42, sd = 850, sx = Math.cos(sa) * Math.cos(se) * sd, sy = Math.sin(se) * sd, sz = Math.sin(sa) * Math.cos(se) * sd;
     m.at(sx, sy, sz, Math.atan2(sx, sz), 1);
     if (!th.night) m.cyl(0, 0, 0, 120, 120, 1, mix(th.sky[1], '#ffffff', 0.35), 20, 'z');
     m.cyl(0, 0, -2, th.night ? 46 : 62, th.night ? 46 : 62, 1, th.night === 1 ? '#fff8d8' : '#fffbe0', 20, 'z');
     m.at();
+    }
     // 구름
-    if (!th.night && !th.stars) for (i = 0; i < 9; i++) { var ca = rnd() * 6.283, cy = 150 + rnd() * 220, cd = 760; m.at(Math.cos(ca) * cd, cy, Math.sin(ca) * cd, -ca, 1); m.ball(0, 0, 0, 30 + rnd() * 30, 14 + rnd() * 8, 70 + rnd() * 60, '#ffffff', 7); m.ball(10, -8, 50, 26, 12, 50, mix('#ffffff', th.sky[1], 0.4), 6); m.at(); }
+    if (!th.night && !th.stars && !th.under) for (i = 0; i < 9; i++) { var ca = rnd() * 6.283, cy = 150 + rnd() * 220, cd = 760; m.at(Math.cos(ca) * cd, cy, Math.sin(ca) * cd, -ca, 1); m.ball(0, 0, 0, 30 + rnd() * 30, 14 + rnd() * 8, 70 + rnd() * 60, '#ffffff', 7); m.ball(10, -8, 50, 26, 12, 50, mix('#ffffff', th.sky[1], 0.4), 6); m.at(); }
     // 먼 산·도시
     if (th.mt) for (var layer = 0; layer < 2; layer++) {
       var segs = th.mtStyle === 'city' || th.mtStyle === 'blocks' ? 70 : 44, Rm = 840 - layer * 60, col = K.hex(th.mt[layer]), hs = [], st = th.mtStyle;
@@ -204,6 +220,14 @@
         }
       }
     }
+    // 하늘 꾸밈: 새 떼·열기구·물고기 떼
+    var dk = th.deco;
+    if (dk === 'birds') for (i = 0; i < 7; i++) { var ba = rnd() * 6.283, bd = 640, bh = 140 + rnd() * 160; for (var bj = 0; bj < 5; bj++) { var bx = Math.cos(ba) * bd + (rnd() - 0.5) * 50, bz = Math.sin(ba) * bd + (rnd() - 0.5) * 50, by = bh + (rnd() - 0.5) * 30, bs = 5 + rnd() * 3, bc = th.night ? '#20203a' : '#3a3a50';
+      m.tri([bx - bs, by + bs * 0.5, bz], [bx, by, bz], [bx - bs * 0.2, by - bs * 0.2, bz], bc); m.tri([bx + bs, by + bs * 0.5, bz], [bx + bs * 0.2, by - bs * 0.2, bz], [bx, by, bz], bc); } }
+    if (dk === 'balloon') { m.unlit = false; for (i = 0; i < 6; i++) { var la = rnd() * 6.283, ld = 560 + rnd() * 140, lh = 90 + rnd() * 200, lc = ['#ff5a5a', '#ffd23f', '#4cc0ff', '#7be07b', '#c79bff', '#ff9a3a'][i % 6], lx = Math.cos(la) * ld, lz = Math.sin(la) * ld, ls = 14 + rnd() * 8;
+      m.ball(lx, lh, lz, ls, ls * 1.15, ls, lc, 10); m.ball(lx, lh, lz, ls * 1.02, ls * 0.3, ls * 1.02, '#ffffff', 10); m.box(lx, lh - ls * 1.55, lz, ls * 0.45, ls * 0.35, ls * 0.45, '#a87848'); } m.unlit = true; }
+    if (dk === 'fish') for (i = 0; i < 10; i++) { var fa = rnd() * 6.283, fdd = 600, fh = 80 + rnd() * 260, fc = ['#ffa030', '#ffd23f', '#5ad0ff', '#ff7ab0'][i % 4]; for (var fj = 0; fj < 6; fj++) { var fx = Math.cos(fa) * fdd + (rnd() - 0.5) * 60, fz = Math.sin(fa) * fdd + (rnd() - 0.5) * 60, fy = fh + (rnd() - 0.5) * 40, fs = 4 + rnd() * 3;
+      m.tri([fx - fs, fy, fz], [fx + fs * 0.6, fy + fs * 0.5, fz], [fx + fs * 0.6, fy - fs * 0.5, fz], fc); m.tri([fx + fs * 0.6, fy, fz], [fx + fs * 1.3, fy + fs * 0.5, fz], [fx + fs * 1.3, fy - fs * 0.5, fz], sh(fc, 0.8)); } }
     return m;
   };
 })();

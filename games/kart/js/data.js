@@ -58,7 +58,8 @@
   K.CUPS = [
     { id: 'sprout', name: '새싹 컵', col: '#58c468', tracks: ['beach', 'candy', 'farm', 'forest'] },
     { id: 'star', name: '별빛 컵', col: '#4c8cf0', tracks: ['snow', 'city', 'desert', 'toy'] },
-    { id: 'rainbow', name: '무지개 컵', col: '#e860b0', tracks: ['volcano', 'clock', 'space', 'rainbow'] }
+    { id: 'rainbow', name: '무지개 컵', col: '#e860b0', tracks: ['volcano', 'clock', 'space', 'rainbow'] },
+    { id: 'treasure', name: '보물 컵', col: '#ffb020', tracks: ['jungle', 'autumn', 'ocean', 'park'] }
   ];
 
   // 분위기. props: 길 바로 옆에 서는 것, far: 멀리 서는 큰 것. [이름, 무게]
@@ -86,8 +87,20 @@
     space: { sky: ['#06061c', '#1a1440'], fog: [200, 700], ground: ['#4a5a8a', '#42527e'], base: null, road: ['#7888b8', '#6e7eae'], rum: ['#40e0ff', '#ffffff'], wall: ['#40e0ff', '#c8d4f0'],
       mt: null, mtStyle: 'none', amb: 0.5, dif: 0.6, props: [['antenna', 3], ['lightp', 3]], far: [['planet', 2], ['rockf', 5], ['sat', 2]], off: -0.6, tun: '#3a4670', night: 1, stars: 1 },
     rainbow: { sky: ['#5a8cf0', '#ffd8f0'], fog: [200, 700], ground: ['#ffffff', '#f0f4ff'], base: null, road: ['#ffffff', '#f4f4ff'], rum: ['#ffffff', '#ffd23f'], wall: ['#ffffff', '#ffd23f'],
-      mt: ['#f4e0ff', '#e0c8f8'], mtStyle: 'round', amb: 0.6, dif: 0.6, props: [['starp', 4], ['cloudp', 3]], far: [['cloudf', 6], ['starp', 2], ['arc', 1]], off: -0.6, tun: '#ffffff', rainbow: 1 }
+      mt: ['#f4e0ff', '#e0c8f8'], mtStyle: 'round', amb: 0.6, dif: 0.6, props: [['starp', 4], ['cloudp', 3]], far: [['cloudf', 6], ['starp', 2], ['arc', 1]], off: -0.6, tun: '#ffffff', rainbow: 1, deco: 'birds' },
+    jungle: { sky: ['#2e9a8e', '#dcf6d4'], fog: [100, 480], ground: ['#3e9a44', '#378e3e'], base: '#2f9ad0', road: ['#a8744a', '#9e6c44'], rum: ['#ffd23f', '#3e8a40'], wall: ['#7a5a34', '#5a8a3a'],
+      mt: ['#3a8a5a', '#2a7048'], mtStyle: 'round', amb: 0.52, dif: 0.66, props: [['fern', 5], ['jtree', 3], ['bigflower', 2], ['mrock', 2]], far: [['jtree', 5], ['falls', 1], ['bigfern', 2]], off: -0.54, tun: '#6a4426', weather: 'firefly', deco: 'birds' },
+    autumn: { sky: ['#f0965a', '#fff0d4'], fog: [140, 580], ground: ['#d89a3a', '#cc8e34'], base: '#c8842e', road: ['#8a7a70', '#827268'], rum: ['#ff6a2a', '#fff4e0'], wall: ['#a8582a', '#ffd08a'],
+      mt: ['#d0703a', '#b85a30'], mtStyle: 'hill', amb: 0.54, dif: 0.7, props: [['maple', 5], ['pumpkin', 2], ['hay', 2], ['leafpile', 2]], far: [['maple', 6], ['barn', 1], ['mill', 1]], off: -0.56, tun: '#7a4a26', weather: 'leaf', deco: 'balloon' },
+    ocean: { sky: ['#0a3a7a', '#48c4dc'], fog: [90, 420], ground: ['#f0dca0', '#e6d090'], base: '#e0c888', road: ['#4a8ab8', '#4482b0'], rum: ['#ff8a6a', '#ffffff'], wall: ['#ff8ab0', '#ffd23f'],
+      mt: ['#2a7ab0', '#1e6a9e'], mtStyle: 'round', amb: 0.56, dif: 0.6, props: [['coral', 4], ['seaweed', 4], ['shell', 2], ['starfish', 1]], far: [['bigcoral', 4], ['clam', 1], ['ship', 1], ['seaweed', 2]], off: -0.56, tun: '#3a6a9a', weather: 'bubble', under: 1, deco: 'fish' },
+    park: { sky: ['#3a2a7a', '#ffa0b8'], fog: [150, 600], ground: ['#5ab868', '#52ac60'], base: '#4aa058', road: ['#5a5a78', '#545474'], rum: ['#ff4a8a', '#ffe04a'], wall: ['#ff4a8a', '#ffffff'],
+      mt: ['#6a4a9a', '#4e3a80'], mtStyle: 'round', amb: 0.54, dif: 0.6, props: [['balloons', 3], ['bulblamp', 3], ['flagpole', 2], ['icecream', 2]], far: [['ferris', 1], ['tent', 2], ['coaster', 1], ['balloons', 2]], off: -0.56, tun: '#8a3a6a', weather: 'confetti', night: 0.4, deco: 'balloon' }
   };
+
+  // 하늘 꾸밈: birds 새 떼, balloon 열기구, fish 물고기 떼
+  K.THEMES.autumn.tuft = 'leaf'; K.THEMES.snow.tuft = null; K.THEMES.city.tuft = null; K.THEMES.toy.tuft = null; K.THEMES.clock.tuft = null;
+  [['beach', 'birds'], ['candy', 'balloon'], ['farm', 'balloon'], ['forest', 'birds'], ['snow', 'birds'], ['desert', 'balloon'], ['toy', 'balloon']].forEach(function (p) { K.THEMES[p[0]].deco = p[1]; });
 
   // 코스. pts = [x, z, 높이] (닫힌 고리) 또는 polar. 위치값 f 는 한 바퀴를 0~1 로 본 자리.
   K.TRACKS = [
@@ -154,7 +167,28 @@
       jumps: [0.16, 0.46, 0.72], pads: [[0.04, 0], [0.3, 0], [0.56, 0], [0.86, 0]], boxes: [0.08, 0.26, 0.5, 0.66, 0.9],
       rails: [[0.19, 0.3], [0.36, 0.44], [0.76, 0.84]],
       branches: [{ a: 0.56, b: 0.7, off: -27, hw: 5, surf: 'road', boxes: 1 }],
-      movers: [{ k: 'starm', f: 0.34, amp: 6, w: 1.0 }, { k: 'starm', f: 0.74, amp: 6, w: 1.2, ph: 2 }, { k: 'starm', f: 0.95, amp: 5, w: 0.9, ph: 4 }] }
+      movers: [{ k: 'starm', f: 0.34, amp: 6, w: 1.0 }, { k: 'starm', f: 0.74, amp: 6, w: 1.2, ph: 2 }, { k: 'starm', f: 0.95, amp: 5, w: 0.9, ph: 4 }] },
+
+    { id: 'jungle', name: '정글 폭포 길', theme: 'jungle', len: 1120, hw: 7.5, mg: 6, say: '통나무 굴과 굴러오는 코코넛',
+      polar: { R: 150, sx: 1.25, sz: 0.9, h: [[3, 16, 0.8], [5, 7, 2.1]], y: [6, [2, 5, 0.3], [3, 3, 1.8]] },
+      jumps: [0.2, 0.76], pads: [[0.12, 0], [0.6, -2], [0.9, 2]], boxes: [0.07, 0.36, 0.64, 0.86], tunnels: [[0.5, 0.55]],
+      branches: [{ a: 0.31, b: 0.43, off: -27, hw: 4.5, surf: 'dirt' }],
+      movers: [{ k: 'coconut', f: 0.22, amp: 5.5, w: 1.2 }, { k: 'coconut', f: 0.6, amp: 5.5, w: 1.0, ph: 2 }, { k: 'parrot', f: 0.95, amp: 5, w: 0.8 }] },
+    { id: 'autumn', name: '단풍 언덕길', theme: 'autumn', len: 1150, hw: 7.5, mg: 7, say: '낙엽이 날리는 언덕. 도토리가 굴러와요',
+      pts: [[0, 0, 0], [110, 0, 0], [200, 20, 3], [240, 90, 7], [210, 160, 10], [140, 180, 10], [90, 230, 8], [110, 300, 6], [190, 330, 8], [240, 390, 11], [190, 450, 12], [90, 440, 9], [10, 400, 6], [-50, 340, 4], [-70, 260, 5], [-130, 210, 6], [-160, 130, 4], [-130, 50, 1], [-70, 10, 0]],
+      jumps: [0.22, 0.58], pads: [[0.04, 0], [0.4, 2], [0.8, -2]], boxes: [0.1, 0.32, 0.54, 0.76, 0.92], tunnels: [[0.68, 0.73]],
+      branches: [{ a: 0.84, b: 0.96, off: -27, hw: 4.5, surf: 'dirt' }],
+      movers: [{ k: 'acorn', f: 0.15, amp: 5.5, w: 1.1 }, { k: 'acorn', f: 0.47, amp: 5.5, w: 1.3, ph: 1 }, { k: 'hedgehog', f: 0.63, amp: 5, w: 0.7 }] },
+    { id: 'ocean', name: '바닷속 산호 길', theme: 'ocean', len: 1140, hw: 8, mg: 6, grav: 0.75, say: '바닷속이라 붕~ 떠요. 해파리를 조심!',
+      polar: { R: 160, sx: 1.15, sz: 0.95, h: [[2, 12, 0.3], [4, 13, 1.2], [6, 4, 0.5]], y: [8, [1, 5, 0.7], [3, 4, 2]] },
+      jumps: [0.25, 0.7], pads: [[0.05, 0], [0.4, -2], [0.42, 2], [0.85, 0]], boxes: [0.1, 0.33, 0.56, 0.8], tunnels: [[0.6, 0.65]],
+      branches: [{ a: 0.44, b: 0.56, off: -27, hw: 5, surf: 'road', boxes: 1 }],
+      movers: [{ k: 'jelly', f: 0.18, amp: 5.5, w: 0.9 }, { k: 'jelly', f: 0.5, amp: 5.5, w: 1.1, ph: 2 }, { k: 'fishm', f: 0.76, amp: 6, w: 1.3 }, { k: 'fishm', f: 0.93, amp: 6, w: 1.1, ph: 3 }] },
+    { id: 'park', name: '반짝 놀이공원', theme: 'park', len: 1200, hw: 7.5, mg: 6, say: '대관람차 옆을 쌩쌩! 빙글빙글 찻잔 조심',
+      pts: [[0, 0, 0], [120, 0, 0], [210, 10, 2], [260, 70, 5], [250, 150, 8], [180, 190, 9], [120, 170, 8], [70, 200, 6], [60, 270, 4], [120, 320, 5], [200, 330, 8], [250, 390, 11], [200, 450, 11], [110, 450, 9], [20, 420, 6], [-50, 380, 4], [-90, 300, 3], [-140, 230, 4], [-150, 140, 3], [-120, 60, 1], [-60, 10, 0]],
+      jumps: [0.3, 0.6, 0.86], pads: [[0.06, 0], [0.2, -2], [0.46, 2], [0.72, 0]], boxes: [0.1, 0.36, 0.52, 0.78, 0.94], tunnels: [[0.4, 0.44]],
+      branches: [{ a: 0.64, b: 0.76, off: -27, hw: 4.5, surf: 'road', boxes: 1 }],
+      movers: [{ k: 'teacup', f: 0.16, amp: 5, w: 0.9 }, { k: 'teacup', f: 0.53, amp: 5, w: 1.1, ph: 2 }, { k: 'duck', f: 0.82, amp: 5.5, w: 0.8 }] }
   ];
   K.trackById = function (id) { for (var i = 0; i < K.TRACKS.length; i++) if (K.TRACKS[i].id === id) return K.TRACKS[i]; return null; };
 })();
