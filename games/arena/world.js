@@ -63,7 +63,7 @@
     W.fighters.push(f);
     return f;
   }
-  function dmgMul(f) { return f.lvMul * (1 + 0.06 * f.cubes); }
+  function dmgMul(f) { return f.lvMul * (1 + 0.06 * f.cubes) * (f.dmgK || 1); } // dmgK: 모험 상대만 살살
 
   // o: { mode, map(번호), char(캐릭터), level, trophies, noPlayer }
   A.newWorld = function (o) {
@@ -87,6 +87,27 @@
       g.remote = true; g.inp = { mx: 0, my: 0, fire: null, sup: null };
       return g;
     };
+    if (o.mode === 'adv') { // 모험: 우리 팀(나 + 도우미) 대 상대 팀(대장 포함). 다시 나오지 않는다.
+      W.bases = [{ x: W.cx, y: (map.h - 3.5) * T }, { x: W.cx, y: 3.5 * T }];
+      W.adv = o.adv;
+      var al = o.adv.allies || [], fo = o.adv.foes || [];
+      for (k = 0; k <= al.length; k++) {
+        var pa = nearestOpen(W, Math.floor(W.cx / T + (k === 0 ? 0 : k % 2 ? -2 : 2)), Math.floor(W.bases[0].y / T));
+        if (k === 0) W.player = mk(W, pch, o.level || 1, 0, pa, '나', true);
+        else mk(W, A.charById(al[k - 1].id), al[k - 1].lv, 0, pa, names[k], false);
+      }
+      for (k = 0; k < fo.length; k++) {
+        var fd = fo[k], col = fo.length === 1 ? 0 : (k - (fo.length - 1) / 2) * 3;
+        var pf = nearestOpen(W, Math.floor(W.cx / T + col), Math.floor(W.bases[1].y / T + (fd.boss ? 0 : (k % 2) * 2)));
+        f = mk(W, A.charById(fd.id), fd.lv, 1, pf, fd.name || names[6 + k], false);
+        f.dmgK = o.adv.dmgK || 0.6;
+        if (fd.boss) { // 대장: 크고 튼튼하다
+          f.boss = true; f.big = 1.45; f.dmgK = 0.6; f.speed *= 0.8; f.r = 21; f.maxHp = f.hp = Math.round(f.maxHp * fd.boss);
+          f.hatE = fd.hat || '';
+        }
+      }
+      return W;
+    }
     if (o.mode === 'survival') {
       var slots = [];
       for (k = 0; k < 10; k++) slots.push(k);
@@ -175,7 +196,7 @@
     if (src && src !== f) src.kills++;
     ev(W, 'ko', f.x, f.y, { to: f, by: src });
     var i;
-    if (W.mode === 'survival') {
+    if (W.mode !== 'gem') {
       f.rank = aliveCount(W) + 1;
       for (i = 0; i < 1 + Math.floor(f.cubes / 2); i++) drop(W, W.cubes, f.x, f.y);
     } else {
@@ -195,10 +216,10 @@
     // 둘레의 상자도 부순다
     for (var k = W.crates.length - 1; k >= 0; k--) {
       var c = W.crates[k], cx = (c % W.map.w + 0.5) * T, cy = (Math.floor(c / W.map.w) + 0.5) * T;
-      if (Math.hypot(cx - x, cy - y) < rad) hitCrate(W, c, dmg);
+      if (Math.hypot(cx - x, cy - y) < rad) hitCrate(W, c, dmg, src);
     }
   }
-  function hitCrate(W, idx, dmg) {
+  function hitCrate(W, idx, dmg, src) {
     if (W.crate[idx] <= 0) return;
     W.crate[idx] -= dmg;
     var x = (idx % W.map.w + 0.5) * T, y = (Math.floor(idx / W.map.w) + 0.5) * T;
@@ -206,7 +227,7 @@
       W.crate[idx] = 0; W.navVer++;
       var k = W.crates.indexOf(idx); if (k >= 0) W.crates.splice(k, 1);
       W.cubes.push({ x: x, y: y, vx: 0, vy: 0, t: 0 });
-      ev(W, 'crate', x, y, { broke: true });
+      ev(W, 'crate', x, y, { broke: true, by: src || null });
     } else ev(W, 'crate', x, y, { broke: false });
   }
 
@@ -364,14 +385,14 @@
         var nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
         var tx = Math.floor(nx / T), ty = Math.floor(b.y / T);
         if (solidB(W, tx, ty)) {
-          if (W.crate[ty * W.map.w + tx] > 0) { hitCrate(W, ty * W.map.w + tx, b.dmg); dead = true; }
+          if (W.crate[ty * W.map.w + tx] > 0) { hitCrate(W, ty * W.map.w + tx, b.dmg, b.owner); dead = true; }
           else if (b.bounce > 0) { b.bounce--; b.vx = -b.vx; nx = b.x; ev(W, 'bounce', b.x, b.y); }
           else dead = true;
         }
         if (!dead) {
           tx = Math.floor(nx / T); ty = Math.floor(ny / T);
           if (solidB(W, tx, ty)) {
-            if (W.crate[ty * W.map.w + tx] > 0) { hitCrate(W, ty * W.map.w + tx, b.dmg); dead = true; }
+            if (W.crate[ty * W.map.w + tx] > 0) { hitCrate(W, ty * W.map.w + tx, b.dmg, b.owner); dead = true; }
             else if (b.bounce > 0) { b.bounce--; b.vy = -b.vy; ny = b.y; ev(W, 'bounce', b.x, b.y); }
             else dead = true;
           }
@@ -416,6 +437,14 @@
 
   function stepMode(W, dt) {
     var i, f;
+    if (W.mode === 'adv') {
+      var foes = 0;
+      for (i = 0; i < W.fighters.length; i++) if (W.fighters[i].alive && W.fighters[i].team === 1) foes++;
+      W.foesLeft = foes;
+      if (W.player && !W.player.alive) finish(W, { win: false, team: 1 });
+      else if (foes === 0) finish(W, { win: true, team: 0, hp: W.player ? W.player.hp / W.player.maxHp : 0, time: W.t });
+      return;
+    }
     if (W.mode === 'survival') {
       var p = Math.max(0, Math.min(1, (W.t - FOG_START) / (FOG_END - FOG_START)));
       W.fogR = W.fogR0 * (1 - p);

@@ -15,6 +15,7 @@
   BC.start = function (kind, base) {
     V.mode = 'battle'; V.H.sel = null; V.H.ghost = null; V.H.move = null;
     BC.kind = kind; BC.base = base; BC.speed = 1; BC.acc = 0; BC.endT = 0; BC.quitArm = 0; BC.sentAny = false; BC.driver = null; BC.ranges = true; BC.rangeKeep = false; BC.zoneT = 0; BC.done = false;
+    BC.heroOn = !!(V.D && V.D.heroOpen()); BC.heroUsed = false;
     BC.B = new V.Battle(base.layout, { seed: Math.floor(Math.random() * 1e9), loot: base.loot, buff: base.buff });
     BC.sel = null;
     V.TROOP_IDS.forEach(function (t) { if (!BC.sel && V.S.army[t] > 0) BC.sel = t; });
@@ -29,6 +30,7 @@
   };
   BC.replay = function (rec) {
     V.mode = 'battle'; V.H.sel = null;
+    BC.heroOn = false; BC.heroUsed = false;
     BC.kind = 'replay'; BC.base = { name: '내 마을 방어 다시 보기', loot: { fruit: 0, dew: 0 }, theme: V.S.theme || 'meadow' }; BC.speed = 1; BC.acc = 0; BC.endT = 0; BC.sentAny = true; BC.ranges = true; BC.done = false;
     BC.B = new V.Battle(rec.layout, { seed: rec.seed, showTraps: true });
     BC.driver = V.AutoRaid(BC.B, rec.army, rec.seed, 'smart');
@@ -48,6 +50,11 @@
 
   BC.buildHud = function () {
     var tray = $('tray'), S = V.S; tray.innerHTML = '';
+    if (BC.kind !== 'replay' && BC.heroOn) { // 꼬마 영웅 별이: 한 판에 한 번
+      var hs = V.D.heroSkin(), hb = h('button', 'tb hero', [V.Spr.icon('u', hs, 40), h('b', null, 'Lv' + S.hero.lv)], function () { if (BC.heroUsed) return UI.toast('별이는 벌써 싸우러 갔어요!'); BC.sel = 'hero'; BC.syncTray(); V.Sfx.play('tap'); });
+      hb.id = 'tb_hero'; hb.setAttribute('aria-label', '꼬마 영웅 별이');
+      tray.appendChild(hb);
+    }
     if (BC.kind !== 'replay') V.TROOP_IDS.forEach(function (t) {
       if (!(S.army[t] > 0)) return;
       var b = h('button', 'tb' + (BC.sel === t ? ' on' : ''), [V.Spr.icon('u', t, 40), h('b', null, String(S.army[t]))], function () { BC.sel = t; BC.syncTray(); V.Sfx.play('tap'); });
@@ -61,7 +68,8 @@
     BC.syncHud(true);
   };
   BC.syncTray = function () {
-    var S = V.S;
+    var S = V.S, hb = $('tb_hero');
+    if (hb) hb.className = 'tb hero' + (BC.sel === 'hero' ? ' on' : '') + (BC.heroUsed ? ' dim' : '');
     V.TROOP_IDS.forEach(function (t) {
       var b = $('tb_' + t); if (!b) return;
       var n = S.army[t] || 0;
@@ -91,6 +99,20 @@
   BC.deployAt = function (x, y) {
     var B = BC.B, S = V.S, t = BC.sel;
     if (!B || B.over || BC.kind === 'replay') return false;
+    if (t === 'hero') {
+      if (!BC.heroUsed) {
+        if (!B.canDeploy(x, y)) { BC.zoneT = 1.3; UI.toast('빨간 곳은 너무 가까워요. 바깥쪽에 내려요'); V.Sfx.play('no'); return false; }
+        var hu = B.deploy(V.D.heroSkin(), x, y, S.hero.lv);
+        if (!hu) return false;
+        BC.heroUsed = true; BC.sel = null; V.Sfx.tune(['drop', 'star'], 90);
+        if (!BC.sentAny && !BC.rangeKeep) BC.ranges = false;
+        BC.sentAny = true; B.reserve = reserve();
+        V.TROOP_IDS.forEach(function (k) { if (!BC.sel && S.army[k] > 0) BC.sel = k; });
+        BC.syncTray();
+        return true;
+      }
+      t = null;
+    }
     if (!t || !(S.army[t] > 0)) {
       var nx = null; V.TROOP_IDS.forEach(function (k) { if (!nx && S.army[k] > 0) nx = k; });
       if (!nx) { UI.toast('병사를 모두 내보냈어요'); return false; }
@@ -149,6 +171,11 @@
       }
       if (stars > 0 && i + 1 < V.STORY_N && V.armySize() > 0) buttons.unshift({ text: '다음 판 ▶', fn: function () { BC.exit(); BC.start('story', V.storyBase(i + 1)); } });
       else if (stars === 0) buttons.unshift({ text: '🔁 다시', fn: function () { BC.exit(); if (V.armySize() > 0) BC.start('story', V.storyBase(i)); else UI.toast('병사를 다시 훈련해요'); } });
+    }
+    var firstClear = BC.kind === 'story' && !prev && stars > 0;
+    if (V.D) {
+      V.D.afterBattle(BC.kind, stars, BC.heroUsed, BC.kind === 'story' ? BC.base.story : -1, firstClear).forEach(function (l) { lines.push(l); });
+      if (!BC.heroOn && V.D.heroOpen()) lines.push(['새 친구!', '🌟 꼬마 영웅 별이가 왔어요']);
     }
     lines.push(['돌아간 병사', B.lost + '명이 별이 되어 집으로 갔어요']);
     V.Sfx.tune(stars > 0 ? ['star', 'coin', 'star'].slice(0, stars) : ['lose'], 220);

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612101925"></script><script src="../../shared/net-config.js?v=2612101925"></script><script src="../../shared/net.js?v=2612101925"></script><script src="../../shared/fit.js?v=2612101925"></script><script src="../../shared/music.js?v=2612101925"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612111058"></script><script src="../../shared/net-config.js?v=2612111058"></script><script src="../../shared/net.js?v=2612111058"></script><script src="../../shared/fit.js?v=2612111058"></script><script src="../../shared/music.js?v=2612111058"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>별빛 용사</title>
-<link rel="stylesheet" href="style.css?v=2612110100">
+<link rel="stylesheet" href="style.css?v=2612111200">
 </head>
 <body>
 <div id="safe"></div>
@@ -41,6 +41,11 @@
         <button id="bCodex" class="opt" type="button"><b>도감</b><small id="mCodex"></small></button>
         <button id="bQuest" class="opt" type="button"><b>과제</b><small id="mQuest"></small></button>
       </div>
+      <div class="row2">
+        <button id="bDaily" class="opt" type="button"><b>오늘의 미션</b><small id="mDaily"></small><span id="dBadge" class="badge hide"></span></button>
+        <button id="bRush" class="opt" type="button"><b>대장 연속 도전</b><small id="mRush"></small></button>
+      </div>
+      <div id="mNext" class="nextline"></div>
       <div class="gorow">
         <button id="helpb" class="ib" type="button" aria-label="하는 법">?</button>
         <button id="snd" class="ib" type="button" aria-label="소리">🔊</button>
@@ -74,7 +79,7 @@
 
 <div id="chest" class="ov hide">
   <div class="card">
-    <h2>보물 상자!</h2>
+    <h2 id="chestTitle">보물 상자!</h2>
     <div id="chestIcon" class="cicon"></div>
     <div id="chestItems" class="citems"></div>
     <p id="chestStars"></p>
@@ -138,19 +143,20 @@
     <p><b>레벨 업</b> · 카드 세 장 중 하나를 골라 강해져요. 무기 6개, 보조 능력 6개까지.</p>
     <p><b>진화</b> · 무기를 8단계까지, 짝꿍 보조 능력도 끝까지 올리면 합쳐져요. 짝꿍은 도감에서 찾아봐요.</p>
     <p><b>빨간 자리</b>는 곧 위험해지는 곳! 얼른 비켜요. 15분을 버티면 이겨요.</p>
+    <p><b>오늘의 미션</b> · 날마다 미션 셋! 다 하면 선물 상자. <b>대장 연속 도전</b> · 대장 다섯과 차례로 승부해요.</p>
     <div class="btns"><button id="helpx" class="main" type="button">알았어요!</button></div>
   </div>
 </div>
 
-<script src="../../shared/home.js?v=2612110100" data-pos="tl"></script>
-<script src="js/data.js?v=2612110100"></script>
-<script src="js/save.js?v=2612110100"></script>
-<script src="js/world.js?v=2612110100"></script>
-<script src="js/weapons.js?v=2612110100"></script>
-<script src="js/sprites.js?v=2612110100"></script>
-<script src="js/render.js?v=2612110100"></script>
-<script src="js/input.js?v=2612110100"></script>
-<script src="js/ui.js?v=2612110100"></script>
-<script src="js/main.js?v=2612110100"></script>
+<script src="../../shared/home.js?v=2612111200" data-pos="tl"></script>
+<script src="js/data.js?v=2612111200"></script>
+<script src="js/save.js?v=2612111200"></script>
+<script src="js/world.js?v=2612111200"></script>
+<script src="js/weapons.js?v=2612111200"></script>
+<script src="js/sprites.js?v=2612111200"></script>
+<script src="js/render.js?v=2612111200"></script>
+<script src="js/input.js?v=2612111200"></script>
+<script src="js/ui.js?v=2612111200"></script>
+<script src="js/main.js?v=2612111200"></script>
 </body>
 </html>

@@ -135,6 +135,7 @@
       G.id = null; G.label = ref.test ? '해 보기' : '내 코스'; G.owned = 0;
     }
     G.ref = ref;
+    if (JC.goals) JC.goals.startRun(ref.kind === 'story');
     G.L = O.parse(def);
     G.st = O.newState(G.L); G.st.ev = [];
     G.deaths = 0; G.time = 0; G.springT = {}; G.bubT = {}; G.cpPop = null; G.ghosts = []; G.wonT = 0; G.shake = 0;
@@ -159,7 +160,7 @@
     $('bPause').classList.toggle('hidden', !on);
     if (!on) $('tip').className = 'tip';
   }
-  G.stop = function () { G.mode = 'idle'; showPlayUi(false); touch.l = touch.r = touch.jump = touch.dash = false; paintPad(); };
+  G.stop = function () { if (JC.goals) JC.goals.flush(); G.mode = 'idle'; showPlayUi(false); touch.l = touch.r = touch.jump = touch.dash = false; paintPad(); };
   G.pause = function () { if (G.mode !== 'play') return; G.mode = 'pause'; JC.ui.pause(); };
   G.resume = function () { if (G.mode === 'pause') { G.mode = 'play'; keys = {}; } };
   G.toCheckpoint = function () { if (!G.st) return; O.respawn(G.L, G.st); G.pv.sx = 0.3; G.pv.sy = 0.3; R.poof(G.st.x + P.W / 2, G.st.y + P.H / 2); G.mode = 'play'; };
@@ -184,9 +185,10 @@
   }
 
   function events() {
-    var st = G.st, ev = st.ev, i, e, tr = save.use.trail;
+    var st = G.st, ev = st.ev, i, e, tr = save.use.trail, gl = JC.goals;
     for (i = 0; i < ev.length; i++) {
       e = ev[i];
+      if (gl) gl.onEvent(e.t);
       switch (e.t) {
         case 'jump': G.pv.sx = 0.78; G.pv.sy = 1.26; R.burst(e.x, e.y, '#ffffff', 4, { up: true, v: 2.5, life: 0.3, g: 6 }); beep(430, 700, 0.12, 'square', 0.035); break;
         case 'djump': G.pv.sx = 0.8; G.pv.sy = 1.24; R.burst(e.x, e.y, '✨', 5, { v: 3, life: 0.4, g: 4, size: 0.4 }); beep(620, 980, 0.13, 'square', 0.035); break;
@@ -274,6 +276,7 @@
       info.first = !rec.done; info.bonus = (rec.done ? 0 : 10) + nf * 10;
       info.newBest = rec.time === undefined || G.time < rec.time;
       info.prev = rec.time;
+      var prevTime = rec.done ? rec.time : undefined;
       rec.done = true; rec.stars |= st.stars;
       if (rec.time === undefined || G.time < rec.time) rec.time = Math.round(G.time * 100) / 100;
       if (rec.deaths === undefined || G.deaths < rec.deaths) rec.deaths = G.deaths;
@@ -281,6 +284,7 @@
       save.coins += st.ncoin + info.bonus;
       info.best = rec.time; info.bestDeaths = rec.deaths; info.allStars = rec.stars;
       JC.persist();
+      if (JC.goals) JC.goals.finish(info, G.id, prevTime);
     } else if (JC.editor) {
       info.completed = JC.editor.markDone(ref.course);
     }

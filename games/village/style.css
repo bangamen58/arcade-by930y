@@ -188,3 +188,90 @@ i { font-style: normal; }
 .thb.on small { color: #8a5a00; }
 .thb.dim { opacity: .55; filter: grayscale(.6); }
 .thb:active { transform: translateY(2px); }
+
+/* ---------- 영웅·보물 상자·도감·오늘의 모험 ---------- */
+.rb canvas { display: block; margin: auto; pointer-events: none; }
+.sil, .sil canvas { filter: brightness(0) opacity(.28); }
+.dot.in { position: static; display: inline-block; margin-left: 4px; vertical-align: middle; }
+/* 상자 그림 (CSS 로 그린다) */
+.chest { position: relative; width: 64px; height: 56px; margin: 0 auto; --c1: #c98a4b; --c2: #9a5f2c; --bd: #6e4020; --bn: #8a8f9a; }
+.chest.ks { --c1: #e6ecf5; --c2: #aab6c8; --bd: #6f7c92; --bn: #8fd3ff; }
+.chest.kg { --c1: #ffe066; --c2: #f0a91e; --bd: #a86a00; --bn: #ff6b8a; }
+.chest .lid { position: absolute; left: 2px; right: 2px; top: 2px; height: 22px; border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: inset 0 0 0 2.5px var(--bd), inset 0 6px 4px -3px rgba(255, 255, 255, .55); transform-origin: 50% 100%; z-index: 2; }
+.chest .cbody { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; border-radius: 6px 6px 10px 10px; background: linear-gradient(180deg, var(--c2), var(--c1) 60%, var(--c2)); box-shadow: inset 0 0 0 2.5px var(--bd), 0 4px 0 rgba(0, 0, 0, .18); }
+.chest .band { position: absolute; top: 0; bottom: 0; left: 50%; width: 10px; margin-left: -5px; background: var(--bn); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.chest .lock { position: absolute; left: 50%; top: 3px; width: 14px; height: 13px; margin-left: -7px; border-radius: 3px 3px 6px 6px; background: #ffe14a; box-shadow: inset 0 0 0 2px #b07800; z-index: 3; }
+.chest.mini { transform: scale(.62); width: 64px; height: 56px; margin: -10px -12px; flex: none; }
+.chest.idle { animation: cbob 1.6s ease-in-out infinite; }
+@keyframes cbob { 50% { transform: translateY(-4px) rotate(-2deg); } }
+.chest.big { transform: scale(2); }
+.chest.big.shake { animation: cshake 1s ease-in-out infinite; }
+@keyframes cshake { 0%, 55%, 100% { transform: scale(2) rotate(0); } 62% { transform: scale(2.1) rotate(-6deg); } 70% { transform: scale(2.1) rotate(6deg); } 78% { transform: scale(2.05) rotate(-4deg); } 86% { transform: scale(2) rotate(3deg); } }
+.chest.big.open { animation: cbump .35s ease-out; }
+.chest.big.open .lid { animation: lidpop .55s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes cbump { 40% { transform: scale(2.25, 1.8); } 100% { transform: scale(2); } }
+@keyframes lidpop { to { transform: translateY(-16px) rotate(-28deg); } }
+.cstage { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; border-radius: 18px; background: radial-gradient(circle at 50% 60%, #fff8d8, #efe6ff 70%); }
+.rays { position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(rgba(255, 210, 60, .55) 0 12deg, rgba(255, 255, 255, 0) 12deg 30deg); }
+.rays.on { animation: rays 4s linear infinite, rin .4s forwards; }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes rin { to { opacity: 1; } }
+.ctip { text-align: center; font-weight: 900; font-size: 15px; margin: 8px 0 6px; }
+.citems { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.citem { min-width: 84px; background: #fff; border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 3px 0 rgba(60, 40, 120, .16); animation: ipop .45s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.citem i { font-size: 28px; line-height: 1.15; }
+.citem b { font-size: 13px; font-weight: 900; white-space: nowrap; }
+.citem small { font-size: 11px; font-weight: 800; color: #2e9c3e; white-space: nowrap; }
+.citem.rare { background: linear-gradient(180deg, #eaf6ff, #cfe8ff); }
+.citem.leg { background: linear-gradient(180deg, #fff6c8, #ffd96a); }
+@keyframes ipop { 0% { transform: translateY(30px) scale(.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.ccard { background: linear-gradient(180deg, #fff 60%, #f1ebfb); border-radius: 16px; padding: 14px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; box-shadow: 0 4px 0 #cfc3ec; min-width: 0; }
+.ccard b { font-size: 14px; font-weight: 900; margin-top: 4px; }
+.ccard .cn { font-size: 15px; font-weight: 900; color: #d6303f; }
+.ccard small { font-size: 11px; font-weight: 700; color: #6b5f8a; text-align: center; line-height: 1.25; }
+.ccard.empty .chest { filter: grayscale(.8) opacity(.5); }
+.ccard.empty .cn { color: #8d85a3; }
+/* 영웅 */
+.hpic { flex: none; width: 110px; height: 110px; border-radius: 20px; background: radial-gradient(circle at 50% 60%, #fff3b0, #ffcf5a); display: flex; align-items: center; justify-content: center; }
+.hmeta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.hmeta small { font-size: 12px; font-weight: 800; color: #6b5f8a; }
+.xpbar { height: 10px; border-radius: 5px; background: #e6dff5; overflow: hidden; }
+.xpbar u { display: block; height: 100%; background: linear-gradient(90deg, #ffb020, #ffe45c); }
+.thb.skin { min-height: 92px; }
+.thb .sic { display: block; height: 40px; }
+/* 도감 */
+.tab { position: relative; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+.bcell { position: relative; background: #fff; border-radius: 14px; padding: 6px 3px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 3px 0 rgba(60, 40, 120, .16); min-width: 0; }
+.bcell small { font-size: 11px; font-weight: 800; color: #4a3f66; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.bpic { height: 56px; width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: radial-gradient(circle at 50% 60%, #eef8e2, #d6efbf); }
+.bemo { font-size: 36px; line-height: 1; }
+.bcell.rare .bpic { background: radial-gradient(circle at 50% 60%, #eaf6ff, #bfe0ff); }
+.bcell.leg .bpic { background: radial-gradient(circle at 50% 60%, #fff6c8, #ffd04a); }
+.bcell.lk .bpic { background: #ebe7f2; }
+.bcell.lk .bpic > * { filter: brightness(0) opacity(.22); }
+.bcell.lk small { color: #9a93ad; }
+.bcell.nw { box-shadow: 0 0 0 3px #ffb020, 0 3px 0 rgba(60, 40, 120, .16); animation: nwglow 1.2s ease-in-out infinite; }
+@keyframes nwglow { 50% { box-shadow: 0 0 0 5px #ffd25a, 0 0 14px 4px rgba(255, 190, 40, .7); } }
+.bnew { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); background: #ff4d5e; color: #fff; font-size: 10.5px; font-weight: 900; border-radius: 9px; padding: 1px 6px; white-space: nowrap; }
+.bcnt { position: absolute; right: 4px; top: 4px; font-size: 10.5px; font-weight: 900; color: #6b5f8a; }
+/* 오늘의 모험 */
+.dic { flex: none; width: 34px; font-size: 24px; text-align: center; }
+.quest.done { background: #f1eff5; opacity: .75; }
+.dok { flex: none; min-width: 60px; text-align: center; font-weight: 900; color: #2e9c3e; font-size: 14px; }
+.dbonus { background: linear-gradient(180deg, #fffbe6, #fff0c0); }
+.dbonus.ok { background: linear-gradient(180deg, #fff3b0, #ffd96a); }
+.dnote b { color: #6a55c8; }
+/* 이야기 장 */
+.chap { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 14px; margin: 10px 2px 5px; color: #4a3f66; }
+.chap:first-of-type { margin-top: 2px; }
+.chap small { margin-left: auto; font-size: 12px; color: #6b5f8a; font-weight: 800; }
+.stage.boss { background: linear-gradient(180deg, #fff4f0 50%, #ffe0d6); }
+.stage.boss.dim { background: #e9e0e4; }
+.stage .bt { font-style: normal; font-size: 10.5px; font-weight: 900; color: #c0392b; line-height: 1; }
+.stage.next.boss { background: #fff3c4; }
+.tb.hero { background: radial-gradient(circle at 50% 38%, #fff8c8, #ffcf3a); box-shadow: 0 0 0 2px #fff, 0 3px 0 2px #c9920a; }
+.tb.hero.on { box-shadow: 0 0 0 3px #ff8a3c, 0 3px 0 3px rgba(0, 0, 0, .25); }
+.tb.hero b { font-size: 11px; }
+@media (max-height: 480px) { .chest.big.open { animation: none; } .cstage { height: 120px; } .chest.big, .chest.big.open { transform: scale(1.6); } @keyframes cshake { 0%, 55%, 100% { transform: scale(1.6) rotate(0); } 66% { transform: scale(1.7) rotate(-6deg); } 80% { transform: scale(1.65) rotate(5deg); } } .hpic { width: 84px; height: 84px; } }

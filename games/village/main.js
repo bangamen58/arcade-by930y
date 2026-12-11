@@ -54,7 +54,7 @@
         R.text(o.x + 1, o.y + 1, 1.8, '+' + V.fmt(g), d.prod === 'fruit' ? '#ffb3a8' : '#a8dcff', 15);
       }
     });
-    if (got > 0) V.Sfx.play('coin');
+    if (got > 0) { V.Sfx.play('coin'); V.bump('collects'); }
     else if (V.stored(b) >= 1) UI.no('창고가 꽉 찼어요. 창고를 더 짓거나 올려요');
     return got;
   };
@@ -292,7 +292,7 @@
   function init() {
     cv = $('cv');
     V.load();
-    R.init(cv); UI.init(); BC.init();
+    R.init(cv); UI.init(); BC.init(); if (V.D) V.D.init();
     Home.fit();
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', wheel, { passive: false });

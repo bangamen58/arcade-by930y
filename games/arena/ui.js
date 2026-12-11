@@ -6,6 +6,7 @@
 
   A.loadSave();
   var S = A.save, W = null, last = 0, acc = 0, lastCount = 9, done = false;
+  var advRun = null; // 지금 하는 모험 단계 { c, s }
   if (!A.isOpen(A.charById(S.char))) S.char = 'rabbit';
   var viewChar = S.char; // 보고 있는 캐릭터(잠긴 것도 구경할 수 있다)
 
@@ -44,6 +45,16 @@
     else if (e.k === 'boom') { if (near) beep(110, 0.28, 'sawtooth', 0.08, 40); }
     else if (e.k === 'empty') beep(130, 0.05, 'square', 0.03);
     else if (e.k === 'hold') tune(e.team === 0 ? [660, 880] : [330, 250], 120);
+  }
+
+  // 미션용: 내가 한 일 세기
+  function count(e, W) {
+    var me = W.player;
+    if (!me) return;
+    if (e.k === 'gem' && e.who === me) A.bump('gem');
+    else if (e.k === 'cube' && e.who === me) A.bump('cube');
+    else if (e.k === 'super' && e.who === me) A.bump('sup');
+    else if (e.k === 'crate' && e.broke && e.by === me) A.bump('crate');
   }
 
   // ---- 고르기 화면 ----
@@ -89,6 +100,7 @@
     }
     d.appendChild(up);
 
+    drawFeats();
     var mo = $('modes'); mo.textContent = '';
     A.MODES.forEach(function (md) {
       var b = el('button', 'opt' + (S.mode === md.id ? ' on' : '')); b.type = 'button';
@@ -110,29 +122,92 @@
     $('go').textContent = ''; $('go').appendChild(R.pic(sel.emoji, 'e', 40)); $('go').appendChild(el('span', '', sel.name + ' 출발!'));
   }
 
+  // 모험·미션·꾸미기·트로피 길 단추와 "다음 할 일" 한 줄
+  function drawFeats() {
+    A.checkDay();
+    var box = $('feats'); box.textContent = '';
+    var nx = A.advNext(), mr = A.missionReady(), rr = A.roadReady();
+    [{ id: 'adv', e: '🗺️', n: '모험', dot: 0 }, { id: 'missions', e: '📋', n: '미션', dot: mr },
+     { id: 'hats', e: '🎩', n: '꾸미기', dot: 0 }, { id: 'road', e: '🛣️', n: '트로피 길', dot: rr }].forEach(function (it) {
+      var b = el('button', 'opt sm ft'); b.type = 'button';
+      b.appendChild(el('b', '', it.e)); b.appendChild(el('small', '', it.n));
+      if (it.dot) b.appendChild(el('i', 'dot', '' + it.dot));
+      b.addEventListener('click', function () { beep(600, 0.05, 'triangle'); A.Panels[it.id](); });
+      box.appendChild(b);
+    });
+    var hint;
+    if (rr) hint = '🛣️ 트로피 길에 선물이 있어요!';
+    else if (mr) hint = '📋 미션 선물을 받아요!';
+    else if (S.games < 2) hint = '👉 먼저 서바이벌 한 판 해 봐요!';
+    else if (nx) hint = '🗺️ 모험 ' + A.advKey(nx.c, nx.s) + ' 에 도전해 봐요!';
+    else {
+      var ms = A.todayMissions(), left = 0;
+      for (var i = 0; i < 3; i++) if (S.dmP[i] < ms[i].n) left++;
+      hint = left ? '📋 오늘 미션 ' + left + '개 남았어요' : '🌟 오늘 미션 끝! 내일 또 만나요';
+    }
+    $('hint').textContent = hint;
+  }
+
   function showMenu() {
     W = null; I.enable(false);
     $('result').classList.add('hide'); $('menu').classList.remove('hide');
     viewChar = S.char;
     drawMenu();
+    if (!S.tut) { S.tut = true; A.storeSave(); if (!S.games) $('help').classList.remove('hide'); } // 처음 온 친구에게 조작법
   }
 
   function start() {
     unlock();
-    var map = S.map >= 0 && S.map < A.MAPS.length ? S.map : Math.floor(Math.random() * A.MAPS.length);
-    W = A.newWorld({ mode: S.mode, map: map, char: A.charById(S.char), level: A.levelOf(S.char), trophies: S.trophies });
+    if (advRun) {
+      var ad = A.ADV[advRun.c], sg = ad.stages[advRun.s];
+      W = A.newWorld({ mode: 'adv', map: ad.map, char: A.charById(S.char), level: A.levelOf(S.char),
+        adv: { foes: sg.foes, allies: sg.allies, sub: sg.sub || '상대를 모두 퐁!' } });
+      W.diff = sg.diff;
+    } else {
+      var map = S.map >= 0 && S.map < A.MAPS.length ? S.map : Math.floor(Math.random() * A.MAPS.length);
+      W = A.newWorld({ mode: S.mode, map: map, char: A.charById(S.char), level: A.levelOf(S.char), trophies: S.trophies });
+    }
+    if (W.player) W.player.hatE = A.hatEmoji(); // 꾸미기 모자(혼자 할 때만 보인다)
     R.setWorld(W);
     $('menu').classList.add('hide'); $('result').classList.add('hide'); $('help').classList.add('hide');
+    if ($('pnl')) $('pnl').classList.add('hide');
     I.enable(true);
     acc = 0; lastCount = 9; done = false;
   }
 
+  function finishAdv() {
+    var res = W.result, c = advRun.c, s = advRun.s, o = A.advResult(c, s, res);
+    S.coins += o.coins; S.games++;
+    if (res.win) S.wins++;
+    A.Prog.game({ mode: 'adv', good: !!res.win, kills: res.kills });
+    A.storeSave();
+    $('rEmoji').textContent = res.win ? (A.ADV[c].stages[s].boss ? '👑' : '🎉') : '💪';
+    $('rEmoji').insertBefore(R.pic(A.charById(S.char).emoji, 'e', 64), $('rEmoji').firstChild);
+    $('rTitle').textContent = '모험 ' + A.advKey(c, s) + (res.win ? ' 클리어!' : ' 아쉬워요');
+    var st = $('rStars'); st.textContent = '';
+    if (res.win) for (var i = 0; i < 3; i++) st.appendChild(el('i', i < o.stars ? 'on' : '', '★'));
+    $('rText').textContent = res.win ? (o.stars < 3 ? (res.hp < 0.5 ? '체력을 반 넘게 남기면 별이 하나 더!' : '1분 안에 깨면 별이 하나 더!') : '별 세 개! 최고예요!')
+      : '천천히 숨었다가 하나씩 퐁 해 봐요.';
+    $('rTrBox').classList.add('hide'); $('rCo').textContent = '+' + o.coins;
+    var next = res.win ? (s + 1 < A.ADV[c].stages.length ? { c: c, s: s + 1 } : c + 1 < A.ADV.length ? { c: c + 1, s: 0 } : null) : null;
+    $('rNew').textContent = o.hat ? '🎁 새 모자를 받았어요: ' + o.hat.e + ' ' + o.hat.name : (res.win && !next ? '🎉 모험을 모두 깼어요!' : '');
+    advRun.next = next;
+    $('again').textContent = next ? '다음 단계!' : '한 판 더!';
+    $('back').textContent = '모험 지도';
+    $('result').classList.remove('hide');
+    if (res.win) tune([523, 659, 784, 1047], 110); else tune([440, 392, 349], 130);
+  }
+
   function finish() {
     done = true; I.enable(false);
+    if (advRun) { finishAdv(); return; }
+    $('rStars').textContent = ''; $('rTrBox').classList.remove('hide');
+    $('again').textContent = '한 판 더!'; $('back').textContent = '캐릭터 고르기';
     var res = W.result, rw = A.reward(res), before = S.trophies;
     S.trophies += rw.trophies; S.coins += rw.coins; S.games++;
     var good = res.mode === 'survival' ? res.rank === 1 : res.win;
     if (good) S.wins++;
+    A.Prog.game({ mode: res.mode, good: good, kills: res.kills });
     A.storeSave();
     var emoji, title, text;
     if (res.mode === 'survival') {
@@ -166,7 +241,7 @@
       while (acc >= 1 / 60 && n < 6) { A.step(W, 1 / 60, inp); inp.fire = null; inp.sup = null; acc -= 1 / 60; n++; }
       if (n === 6) acc = 0;
     }
-    for (var i = 0; i < W.events.length; i++) { R.onEvent(W.events[i], W); sound(W.events[i], W); }
+    for (var i = 0; i < W.events.length; i++) { R.onEvent(W.events[i], W); sound(W.events[i], W); count(W.events[i], W); }
     W.events.length = 0;
     if (W.state === 'count') {
       var c = Math.ceil(W.countT - 0.3);
@@ -178,14 +253,21 @@
 
   R.init($('cv'));
   I.attach($('cv'));
-  $('go').addEventListener('click', start);
-  $('again').addEventListener('click', start);
-  $('back').addEventListener('click', showMenu);
+  $('go').addEventListener('click', function () { advRun = null; start(); });
+  $('again').addEventListener('click', function () {
+    if (advRun && advRun.next) advRun = { c: advRun.next.c, s: advRun.next.s };
+    start();
+  });
+  $('back').addEventListener('click', function () {
+    var wasAdv = advRun; advRun = null; showMenu();
+    if (wasAdv) A.Panels.adv(wasAdv.next ? wasAdv.next.c : wasAdv.c);
+  });
+  function startAdv(c, s) { advRun = { c: c, s: s }; start(); }
   $('snd').addEventListener('click', function () { S.sound = !S.sound; A.storeSave(); drawMenu(); beep(660, 0.08, 'triangle'); });
   $('helpb').addEventListener('click', function () { $('help').classList.remove('hide'); });
   $('helpx').addEventListener('click', function () { $('help').classList.add('hide'); });
   $('mpb').addEventListener('click', function () { if (window.Net && Net.ok && A.MP) { unlock(); A.MP.open(); } else beep(130, 0.08, 'square', 0.04); });
-  A.UI = { beep: beep, tune: tune, sound: sound, showMenu: showMenu, unlock: unlock };
+  A.UI = { beep: beep, tune: tune, sound: sound, showMenu: showMenu, unlock: unlock, startAdv: startAdv, drawMenu: drawMenu };
   showMenu();
   requestAnimationFrame(frame);
 })();

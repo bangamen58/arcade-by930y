@@ -60,9 +60,32 @@
     $('mCodex').textContent = '만난 친구 ' + met + '/' + SW.ENLIST.length;
     let done = 0; for (const k in d.q) done++;
     $('mQuest').textContent = done + '/' + SW.QUESTS.length + ' 달성';
+    const ready = Save.dailyReady(), dy = Save.daily();
+    let dn2 = 0; dy.list.forEach(function (it) { if (Save.dailyNow(it) >= it.n) dn2++; });
+    $('mDaily').textContent = dy.gift ? '오늘 다 했어요!' : dn2 + '/3 했어요';
+    $('bDaily').classList.toggle('ready', ready > 0);
+    $('dBadge').textContent = ready > 0 ? String(ready) : ''; show('dBadge', ready > 0);
+    const ro = Save.rushOpen();
+    $('bRush').classList.toggle('lock', !ro);
+    $('mRush').textContent = !ro ? '대장 하나 물리치면' : d.st.rushBest ? '최고 ' + mmss(d.st.rushBest) : '대장 다섯과 승부!';
+    $('mNext').textContent = nextHint();
     $('go').disabled = !own; $('go').textContent = own ? '시작!' : '아직 못 골라요';
     $('snd').textContent = d.opt.snd ? '🔊' : '🔇';
   };
+  // 첫 화면 "다음 할 일": 받을 상 → 처음이면 하는 법 → 가장 가까운 과제.
+  function nextHint() {
+    const d = Save.data;
+    if (Save.dailyReady() > 0) return '🎁 오늘의 미션 상을 받아요!';
+    if (!d.st.runs) return '처음이에요? ? 를 눌러 하는 법을 보고 시작!';
+    const S = Save.stats();
+    let best = null, bk = -1;
+    SW.QUESTS.forEach(function (q) {
+      if (d.q[q.id]) return;
+      const c = q.c(S), k = Math.min(0.99, c[0] / c[1]) + (q.r.h || q.r.w ? 0.15 : 0);
+      if (k > bk) { bk = k; best = q; }
+    });
+    return best ? '다음 목표 · ' + best.t + ' → ' + SW.rewardText(best.r) : '모든 과제를 다 했어요! 대단해요!';
+  }
   UI.sel = function () { return { hero: selHero, stage: selStage }; };
   UI.setSel = function (h, s) { selHero = h; selStage = s; };
 
@@ -90,7 +113,9 @@
     $('sStars').textContent = num(d.stars);
     const tabs = $('subTabs'); tabs.textContent = '';
     show('subTabs', subKind === 'codex');
-    if (subKind === 'up') {
+    if (subKind === 'daily') drawDaily(body);
+    else if (subKind === 'rush') drawRush(body);
+    else if (subKind === 'up') {
       $('subTitle').textContent = '강화';
       SW.UPS.forEach(function (u) {
         const lv = d.up[u.id] || 0, max = lv >= u.max, cost = SW.upCost(u, lv);
@@ -142,6 +167,70 @@
     }
   }
 
+  // ---- 오늘의 미션 ----
+  function drawDaily(body) {
+    const d = Save.data, dy = Save.daily();
+    $('subTitle').textContent = '오늘의 미션';
+    const head = el('div', 'dhead');
+    head.appendChild(el('b', '', '날마다 새 미션 셋!'));
+    head.appendChild(el('span', '', '셋 다 하면 선물 상자가 열려요' + (dy.streak > 0 && dy.lastAll ? ' · 연속 ' + dy.streak + '일' : '')));
+    body.appendChild(head);
+    dy.list.forEach(function (it, i) {
+      const m = Save.dailyDef(it.id), now = Math.min(it.n, Save.dailyNow(it)), done = now >= it.n, got = !!dy.got[i];
+      const b = el('button', 'buy', got ? '받았어요' : '★ ' + m.star + ' 받기'); b.type = 'button'; b.disabled = got || !done;
+      if (done && !got) b.classList.add('glow');
+      click(b, function () { const st = Save.dailyClaim(i); if (st) { SW.Snd.play('coin'); drawSub(); } });
+      const r = row(Spr.iconEl(DICON[m.id] || 'coin'), Save.dailyText(it), (m.k === 'time' ? mmss(now) + ' / ' + mmss(it.n) : num(now) + ' / ' + num(it.n)), b);
+      r.classList.add('dm');
+      if (got) r.classList.add('done');
+      else { const bar = el('div', 'qbar'), f = el('i'); f.style.width = Math.min(100, now / it.n * 100) + '%'; bar.appendChild(f); r.querySelector('.tx').appendChild(bar); }
+      body.appendChild(r);
+    });
+    const all = dy.got.every(function (g) { return g; });
+    const gb = el('button', 'gift' + (all && !dy.gift ? ' ready' : '') + (dy.gift ? ' opened' : ''));
+    gb.type = 'button'; gb.id = 'dGift';
+    gb.appendChild(Spr.iconEl('chest'));
+    const gt = el('div', 'tx');
+    gt.appendChild(el('b', '', dy.gift ? '오늘 선물은 받았어요!' : all ? '선물 상자 열기!' : '선물 상자'));
+    gt.appendChild(el('span', '', dy.gift ? '내일 또 새 미션이 와요' : '별 ' + (SW.DAILY_GIFT + 20 * Math.min(6, (dy.lastAll && dy.streak) || 0)) + '개쯤 + 강화 한 단계'));
+    gb.appendChild(gt);
+    gb.disabled = !all || !!dy.gift;
+    click(gb, function () {
+      const g = Save.dailyGift(); if (!g) return;
+      const rows = [{ icon: 'coin', name: '별 ' + g.stars + '개', tag: g.streak > 1 ? '연속 ' + g.streak + '일!' : '' }];
+      if (g.up) rows.push({ icon: UPICON[g.up.id] || 'might', name: '강화 「' + g.up.name + '」', tag: '+1단계' });
+      g.quests.forEach(function (q) { rows.push({ icon: 'coin', name: q.t, tag: SW.rewardText(q.r) }); });
+      UI.chestShow('오늘의 선물 상자!', rows, '내일 또 만나요!', function () { drawSub(); });
+    });
+    body.appendChild(gb);
+  }
+  const DICON = { kill: 'star', time: 'beam', boss: 'nova', chest: 'chest', evo: 'meteor', lv: 'growth', gold: 'coin', runs: 'speed', heroes: 'amount', stars: 'greed', rush: 'storm' };
+  const UPICON = { maxhp: 'maxhp', speed: 'speed', magnet: 'magnet', growth: 'growth', might: 'might', haste: 'haste', area: 'area', armor: 'armor', regen: 'regen', luck: 'luck', greed: 'greed', reroll: 'luck', skip: 'pspd' };
+
+  // ---- 대장 연속 도전 ----
+  function drawRush(body) {
+    const d = Save.data, st = d.st, open = Save.rushOpen(), h = SW.HERO[selHero], own = !!d.heroes[selHero], stg = SW.STAGES[selStage];
+    $('subTitle').textContent = '대장 연속 도전';
+    const head = el('div', 'dhead');
+    head.appendChild(el('b', '', '대장 다섯을 차례로 물리쳐요!'));
+    head.appendChild(el('span', '', '레벨 ' + SW.RUSH.startLv + '부터 시작 · 대장을 이길 때마다 카드 ' + SW.RUSH.bonusLv + '장'));
+    body.appendChild(head);
+    const bl = el('div', 'rbosses');
+    stg.boss.forEach(function (id, i) {
+      const c = el('div', 'rb'); c.appendChild(enemyCanvas(id, !!d.codex.en[id]));
+      c.appendChild(el('small', '', (i + 1) + '. ' + (d.codex.en[id] ? SW.ENEMIES[id].name : '???')));
+      bl.appendChild(c);
+    });
+    body.appendChild(bl);
+    body.appendChild(row(Spr.heroCanvas(h.id, 52), h.name + ' · ' + stg.name, '첫 화면에서 고른 용사와 무대로 해요'));
+    body.appendChild(row(Spr.iconEl('coin'), '처음 성공하면 별 ' + SW.RUSH.clear + '개', '다음부터는 ' + SW.RUSH.again + '개 · 무대를 열지는 않아요'));
+    body.appendChild(row(Spr.iconEl('beam'), '가장 빠른 성공', st.rushBest ? mmss(st.rushBest) + ' · 성공 ' + st.rushWins + '번' : '아직 없어요 · 도전 ' + st.rushRuns + '번'));
+    const go = el('button', 'go rgo', !open ? '대장 하나를 물리치면 열려요' : own ? '도전!' : '용사를 먼저 골라요');
+    go.type = 'button'; go.id = 'rushGo'; go.disabled = !open || !own;
+    click(go, function () { if (Save.rushOpen() && Save.data.heroes[selHero]) SW.Game.start(selHero, selStage, undefined, 'rush'); });
+    body.appendChild(go);
+  }
+
   // ---- 판 위 ----
   let hudT = -1, hudLv = -1, hudXp = -1, hudK = -1, hudS = -1, bannerTimer = 0;
   UI.showGame = function () {
@@ -155,7 +244,8 @@
     if (p.lv !== hudLv) { hudLv = p.lv; $('hLv').textContent = 'Lv ' + p.lv; }
     const x = Math.round(p.xp / p.next * 100);
     if (x !== hudXp) { hudXp = x; $('xpfill').style.width = x + '%'; }
-    if (W.kills !== hudK) { hudK = W.kills; $('hKill').textContent = '퐁 ' + W.kills; }
+    if (W.mode === 'rush') { const k = 1000000 + W.bossKills; if (k !== hudK) { hudK = k; $('hKill').textContent = '대장 ' + W.bossKills + '/' + SW.RUSH.n; } }
+    else if (W.kills !== hudK) { hudK = W.kills; $('hKill').textContent = '퐁 ' + W.kills; }
     if (W.coins !== hudS) { hudS = W.coins; $('hStar').textContent = '★ ' + W.coins; }
   };
   UI.banner = function (text, small, cls) {
@@ -186,15 +276,33 @@
     show('lvup', true);
   };
   UI.hideCards = function () { show('lvup', false); };
-  UI.chest = function (ch) {
-    const ic = $('chestIcon'); ic.textContent = ''; ic.appendChild(Spr.iconEl('chest'));
-    const box = $('chestItems'); box.textContent = '';
-    ch.items.forEach(function (c) {
-      const r = el('div', 'ci'); r.appendChild(Spr.iconEl(iconFor(c))); r.appendChild(document.createTextNode(c.name)); r.appendChild(el('span', '', c.tag));
+  // 보물 상자: 먼저 닫힌 상자가 흔들리고, 누르면 뚜껑이 펑! 열리며 하나씩 나온다.
+  let chestOpen = false, chestDone = null, chestText = '';
+  UI.chestShow = function (title, rows, text, onClose) {
+    $('chestTitle').textContent = title;
+    const ic = $('chestIcon'); ic.textContent = ''; ic.className = 'cicon shut'; ic.appendChild(el('i', 'rays')); ic.appendChild(Spr.iconEl('chest'));
+    const box = $('chestItems'); box.textContent = ''; box.className = 'citems hid';
+    rows.forEach(function (c, i) {
+      const r = el('div', 'ci'); r.style.animationDelay = (0.25 + i * 0.22) + 's';
+      r.appendChild(Spr.iconEl(c.icon)); r.appendChild(document.createTextNode(c.name)); if (c.tag) r.appendChild(el('span', '', c.tag));
       box.appendChild(r);
     });
-    $('chestStars').textContent = '별 ' + ch.stars + '개도 들어 있었어요!';
+    $('chestStars').textContent = '상자를 톡! 눌러 열어요'; chestText = text;
+    $('chestOk').textContent = '열어 보기!';
+    chestOpen = false; chestDone = onClose || null;
     show('chest', true);
+  };
+  UI.chestOpen = function () {
+    if (chestOpen) return;
+    chestOpen = true;
+    $('chestIcon').className = 'cicon open';
+    $('chestItems').className = 'citems show';
+    $('chestStars').textContent = chestText;
+    $('chestOk').textContent = '좋아요!';
+    SW.Snd.play('chest');
+  };
+  UI.chest = function (ch) {
+    UI.chestShow('보물 상자!', ch.items.map(function (c) { return { icon: iconFor(c), name: c.name, tag: c.tag }; }), '별 ' + ch.stars + '개도 들어 있었어요!', function () { SW.Game.closeChest(); });
   };
   UI.hideChest = function () { show('chest', false); };
   UI.pause = function () {
@@ -224,12 +332,12 @@
   };
   UI.hideVictory = function () { show('victory', false); };
   UI.result = function (r) {
-    $('rTitle').textContent = r.won ? '승리! 멋져요!' : '수고했어요!';
+    $('rTitle').textContent = r.rush ? (r.won ? '대장 다섯 모두 퐁!' : '대장 ' + r.bosses + '/' + SW.RUSH.n + ' 물리쳤어요!') : r.won ? '승리! 멋져요!' : '수고했어요!';
     const rows = $('rRows'); rows.textContent = '';
     [['버틴 시간', mmss(r.time)], ['물리친 수', num(r.kills)], ['레벨', r.level], ['받은 별', '★ ' + num(r.stars)], ['점수', num(r.score), r.newBest], ['최고 점수', num(r.best)]].forEach(function (a) {
       const d = el('div', a[2] ? 'hl' : '', a[0]); d.appendChild(el('b', '', a[1])); rows.appendChild(d);
     });
-    $('rNew').textContent = r.newBest ? '새 최고 기록이에요!' : '';
+    $('rNew').textContent = r.rushRecord ? '대장 연속 도전 새 기록! ' + mmss(r.time) : r.newBest ? '새 최고 기록이에요!' : '';
     const wb = $('rWeapons'); wb.textContent = '';
     let sum = 0; r.weapons.forEach(function (w) { sum += w.dealt; });
     r.weapons.slice(0, 6).forEach(function (w) {
@@ -242,6 +350,7 @@
     const qb = $('rQuests'); qb.textContent = '';
     r.quests.forEach(function (q) { const d = el('div', '', '✓ ' + q.t + ' → '); d.appendChild(el('b', '', SW.rewardText(q.r))); qb.appendChild(d); });
     if (r.opened) qb.appendChild(el('div', '', '새 무대 「' + r.opened + '」이(가) 열렸어요!'));
+    (r.daily || []).forEach(function (t) { const d = el('div', '', '★ 오늘의 미션 「' + t + '」 → '); d.appendChild(el('b', '', '첫 화면에서 받아요')); qb.appendChild(d); });
     show('result', true);
   };
 
@@ -262,10 +371,16 @@
     click($('pQuit'), function () { SW.Game.finish(); });
     click($('reroll'), function () { SW.Game.reroll(); });
     click($('skip'), function () { SW.Game.skip(); });
-    click($('chestOk'), function () { SW.Game.closeChest(); });
+    click($('chestOk'), function () {
+      if (!chestOpen) { UI.chestOpen(); return; }
+      const f = chestDone; chestDone = null; show('chest', false); if (f) f();
+    });
+    click($('chestIcon'), function () { UI.chestOpen(); });
+    click($('bDaily'), function () { openSub('daily'); });
+    click($('bRush'), function () { openSub('rush'); });
     click($('vMore'), function () { SW.Game.continueEndless(); });
     click($('vEnd'), function () { SW.Game.finish(); });
     click($('rBack'), function () { SW.Game.toMenu(); });
-    click($('rAgain'), function () { SW.Game.start(selHero, selStage); });
+    click($('rAgain'), function () { SW.Game.start(selHero, selStage, undefined, SW.Game.mode); });
   };
 })();

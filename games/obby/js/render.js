@@ -674,7 +674,14 @@
     '👻': { fur: '#ffffff', inn: '#e6e0ff', shirt: '', pack: '', ear: 'none', ghost: 1 },
     '🦄': { fur: '#ffffff', inn: '#ffc4e2', shirt: '#b47bff', pack: '#ffd23f', ear: 'cat', horn: 1, mane: '#ff8fd0' },
     '🤖': { fur: '#c3cede', inn: '#8fa0b8', shirt: '#6f7f9c', pack: '#ff6b6b', ear: 'robot', robot: 1 },
-    '🐲': { fur: '#58c470', inn: '#ffe08a', shirt: '#ff7a3c', pack: '#7c6cf0', ear: 'dragon', muzzle: '#bff0b0' }
+    '🐲': { fur: '#58c470', inn: '#ffe08a', shirt: '#ff7a3c', pack: '#7c6cf0', ear: 'dragon', muzzle: '#bff0b0' },
+    // 배지·보물상자 보상 캐릭터
+    '🐨': { fur: '#b9bfcc', inn: '#f4d3df', shirt: '#7be06b', pack: '#ff8fb1', ear: 'round', muzzle: '#e9ecf3' },
+    '🐹': { fur: '#f7c38a', inn: '#ffd9e4', shirt: '#4dc3ff', pack: '#ffd23f', ear: 'round', muzzle: '#fff4e4' },
+    '🐷': { fur: '#ffc2d4', inn: '#ff8fb1', shirt: '#6fb7ff', pack: '#7be06b', ear: 'cat', muzzle: '#ff9fbd' },
+    '🦁': { fur: '#f5b93f', inn: '#fff1dc', shirt: '#ff5c5c', pack: '#4dc3ff', ear: 'round', muzzle: '#fff1dc', mane: '#c9741f' },
+    '🐻': { fur: '#b07a4a', inn: '#e8c39e', shirt: '#ffd23f', pack: '#ff7a6b', ear: 'round', muzzle: '#e8c39e' },
+    '🌟': { fur: '#ffd84a', inn: '#fff1a8', shirt: '#b47bff', pack: '#ff8fb1', ear: 'long' }
   };
   // 발밑 가운데가 (0,0), 오른쪽을 보는 모습. p: { run(-1~1), moving, air(-1 오름, 1 내림, 0 땅), blink, t, wall }
   function drawHero(ctx, skin, u, p) {

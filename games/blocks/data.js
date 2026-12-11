@@ -80,6 +80,9 @@
   blk('pink_block', '분홍 벽돌', { solid: 1, opaque: 1, hard: 1.8, tool: 'pick', tier: 1 });
   blk('fence', '울타리', { pass: 1, hard: 0.6, tool: 'axe' });
   blk('flowerpot', '화분', { pass: 1, hard: 0.2 });
+  // ── 3장 이야기: 동굴 보물 상자와 로켓 (맨 뒤에만 붙인다) ──
+  blk('treasure', '보물 상자', { pass: 1, hard: 0.3, act: 1, light: 7, noItem: 1 });
+  blk('rocket', '별나라 로켓', { pass: 1, hard: 1.5, tool: 'pick', act: 1 });
 
   IT.mushroom.food = 1;
 
@@ -148,6 +151,7 @@
   rc('pink_block', 4, { brick: 4, flower_p: 1 }, 'bench');
   rc('fence', 3, { stick: 3, plank: 1 }, 'bench');
   rc('flowerpot', 1, { brick: 1, flower_r: 1 }, 'bench');
+  rc('rocket', 1, { iron_block: 2, gem: 1, glass: 2, coal: 4 }, 'bench');
   rc('coal', 1, { log: 2 }, 'furnace');
   rc('glass', 2, { sand: 2, coal: 1 }, 'furnace');
   rc('iron', 2, { raw_iron: 2, coal: 1 }, 'furnace');
@@ -174,6 +178,58 @@
     { t: '철 곡괭이 만들기', h: '철 덩이 3개와 막대 2개가 필요해요.', k: ['made', 'pick_iron'], n: 1 },
     { t: '금광석 찾기', h: '아주 깊은 곳에 있어요. 철 곡괭이가 있어야 캐져요.', k: ['got', 'raw_gold'], n: 1 },
     { t: '별보석 찾기', h: '세계의 가장 깊은 곳에서 반짝여요.', k: ['got', 'gem'], n: 1 },
-    { t: '별보석 곡괭이 만들기', h: '가장 빠른 곡괭이예요!', k: ['made', 'pick_gem'], n: 1 }
+    { t: '별보석 곡괭이 만들기', h: '가장 빠른 곡괭이예요!', k: ['made', 'pick_gem'], n: 1 },
+    // 3장 — 새로 붙인 이야기 (k[0] 'ev' 는 사건 통계, 'book' 은 도감 칸 수)
+    { t: '동굴에서 보물 상자 열기', h: '땅속 동굴을 다니면 반짝이는 보물 상자가 나타나요. 톡!', k: ['ev', 'treasure'], n: 1 },
+    { t: '동물 친구 사귀기', h: '낮에 만난 동물에게 열매나 사과를 들고 톡 눌러요.', k: ['ev', 'friend'], n: 1 },
+    { t: '오늘의 미션 1개 해내기', h: '📋 할 일 창 맨 위에 오늘의 미션이 있어요.', k: ['ev', 'daily'], n: 1 },
+    { t: '도감 30칸 채우기', h: '📖 도감을 열어 봐요. 여러 땅을 다니며 모아요!', k: ['book', 'n'], n: 30 },
+    { t: '별나라 로켓 만들어 놓기', h: '작업대 옆에서 철 블록 2, 별보석 1, 유리 2, 석탄 4.', k: ['placed', 'rocket'], n: 1 },
+    { t: '로켓 타고 별나라 가기!', h: '놓은 로켓을 톡 눌러요. 3, 2, 1, 출발!', k: ['ev', 'launch'], n: 1 }
+  ];
+  // 이야기 장 (시작하는 할 일 번호)
+  BW.CHAPTERS = [[0, '1장 · 숲속 첫걸음'], [12, '2장 · 깊은 땅속'], [18, '3장 · 별나라로!']];
+
+  // 동물 친구. b: 사는 땅 번호, cave: 동굴에도 산다
+  BW.PETS = [
+    { k: 'bunny', n: '깡총 토끼', b: [0, 3], w: '숲·꽃동산' },
+    { k: 'chick', n: '삐약 병아리', b: [0, 6, 3], w: '숲·단풍 숲' },
+    { k: 'penguin', n: '뒤뚱 펭귄', b: [2], w: '눈 나라' },
+    { k: 'crab', n: '집게 꽃게', b: [1, 5], w: '사막·야자 섬' },
+    { k: 'squirrel', n: '도토리 다람쥐', b: [6, 0], w: '숲·단풍 숲' },
+    { k: 'shroom', n: '버섯 꼬마', b: [4], cave: 1, w: '버섯 숲·동굴 속' }
+  ];
+  // 받침이 있으면 a, 없으면 b (예: josa('펭귄', '이', '가') → '펭귄이')
+  BW.josa = function (w, a, b) { var c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+  // 모자 (별 상점). p: 별 값, 0 이면 이야기 선물
+  BW.HATS = [
+    { k: 'ribbon', n: '분홍 리본', e: '🎀', p: 10 },
+    { k: 'straw', n: '밀짚모자', e: '👒', p: 15 },
+    { k: 'cat', n: '고양이 귀', e: '🐱', p: 20 },
+    { k: 'flower', n: '꽃 머리띠', e: '🌸', p: 20 },
+    { k: 'crown', n: '반짝 왕관', e: '👑', p: 40 },
+    { k: 'astro', n: '우주 헬멧', e: '🚀', p: 0 }
+  ];
+  // 별 상점 물건
+  BW.SHOP = [
+    { k: 'torch', n: 8, p: 4 }, { k: 'baked_apple', n: 2, p: 5 }, { k: 'glass', n: 4, p: 6 },
+    { k: 'iron', n: 3, p: 10 }, { k: 'gold_apple', n: 1, p: 15 }, { k: 'gem', n: 1, p: 25 }
+  ];
+  // 오늘의 미션 꾸러미. e: 사건 이름 (got:이름표 = 그 물건 얻기)
+  BW.DAILY = [
+    { t: '블록 30개 캐기', e: 'dig', n: 30 },
+    { t: '통나무 8개 모으기', e: 'got:log', n: 8 },
+    { t: '돌 15개 모으기', e: 'got:stone', n: 15 },
+    { t: '블록 20개 놓기', e: 'place', n: 20 },
+    { t: '무엇이든 3번 만들기', e: 'made', n: 3 },
+    { t: '맛있게 2번 먹기', e: 'ate', n: 2 },
+    { t: '열매 5개 따기', e: 'got:berry', n: 5 },
+    { t: '꽃 3송이 모으기', e: 'flower', n: 3 },
+    { t: '석탄 4개 모으기', e: 'got:coal', n: 4 },
+    { t: '젤리 2마리 퐁!', e: 'jelly', n: 2 },
+    { t: '동물에게 먹이 2번 주기', e: 'feed', n: 2 },
+    { t: '보물 상자 1개 열기', e: 'treasure', n: 1 },
+    { t: '횃불 3개 놓기', e: 'place:torch', n: 3 },
+    { t: '나무 1그루 심기', e: 'place:sapling', n: 1 }
   ];
 })();

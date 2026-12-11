@@ -8,7 +8,9 @@
       v: 1, stars: 0, best: 0,
       heroes: { byeol: 1, gurumi: 1 }, weapons: {}, up: {}, q: {},
       st: { runs: 0, kills: 0, time: 0, bestTime: 0, bestKills: 0, bestLevel: 0, boss: 0, chests: 0, starsEarned: 0,
-        evoN: 0, bestEvoRun: 0, bestWeapons: 0, w8: 0, wins: {}, heroes: {}, noHit: 0, upBuys: 0 },
+        evoN: 0, bestEvoRun: 0, bestWeapons: 0, w8: 0, wins: {}, heroes: {}, noHit: 0, upBuys: 0,
+        rushRuns: 0, rushWins: 0, rushBest: 0, dailyAll: 0 },
+      daily: { date: '', list: [], prog: {}, got: [], gift: 0, streak: 0, lastAll: '' },
       codex: { en: {}, wp: {}, evo: {} },
       opt: { snd: 1, hero: 'byeol', stage: 0 }
     };
@@ -25,6 +27,8 @@
       for (const k in f.st) if (d.st[k] === undefined) d.st[k] = f.st[k];
       for (const k in f.codex) if (!d.codex[k]) d.codex[k] = {};
       for (const k in f.opt) if (d.opt[k] === undefined) d.opt[k] = f.opt[k];
+      if (!d.daily || typeof d.daily !== 'object') d.daily = f.daily;
+      for (const k in f.daily) if (d.daily[k] === undefined) d.daily[k] = f.daily[k];
       Save.data = d;
     } else Save.data = f;
     for (const id in SW.WEAPONS) if (SW.WEAPONS[id].open) Save.data.weapons[id] = 1;
@@ -68,6 +72,80 @@
     if (r.w) return '새 무기 「' + SW.WEAPONS[r.w].name + '」';
     if (r.h) return '새 용사 「' + SW.HERO[r.h].name + '」';
     return '';
+  };
+
+  // ---- 오늘의 미션 ----
+  function dkey(dt) { return dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate(); }
+  Save.today = function () { return dkey(new Date()); };
+  function yesterday() { const t = new Date(); t.setDate(t.getDate() - 1); return dkey(t); }
+  function dhash(str, k) { let h = 2166136261 ^ k; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
+  Save.rushOpen = function () { return Save.data.st.boss >= SW.RUSH.open; };
+  // 날짜가 바뀌었으면 새 미션 셋을 고른다. 같은 날에는 언제 열어도 같은 셋.
+  Save.daily = function () {
+    const d = Save.data, dy = d.daily, today = Save.today();
+    if (dy.date === today && dy.list.length === 3) return dy;
+    const pool = SW.DAILY.filter(function (m) { return !(m.need === 'rush' && !Save.rushOpen()); });
+    const list = [];
+    for (let k = 0; list.length < 3 && k < 50; k++) {
+      const m = pool[dhash(today, k) % pool.length];
+      if (list.some(function (x) { return x.id === m.id; })) continue;
+      list.push({ id: m.id, n: m.n[dhash(today, 100 + k) % m.n.length] });
+    }
+    dy.date = today; dy.list = list; dy.prog = {}; dy.got = [0, 0, 0]; dy.gift = 0;
+    Save.store();
+    return dy;
+  };
+  Save.dailyDef = function (id) { for (let i = 0; i < SW.DAILY.length; i++) if (SW.DAILY[i].id === id) return SW.DAILY[i]; return null; };
+  Save.dailyText = function (it) {
+    const m = Save.dailyDef(it.id);
+    return m.t.replace('{n}', String(it.n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')).replace('{m}', String(Math.round(it.n / 60)));
+  };
+  Save.dailyNow = function (it) {
+    const m = Save.dailyDef(it.id), v = Save.data.daily.prog[m.k];
+    if (m.k === 'heroes') { let c = 0; for (const h in (v || {})) c++; return c; }
+    return Math.floor(v || 0);
+  };
+  Save.dailyDone = function (i) { const dy = Save.daily(), it = dy.list[i]; return !!it && Save.dailyNow(it) >= it.n; };
+  // 한 판이 끝나면 오늘 값에 더한다. 돌려주는 값: 이번에 새로 다 한 미션 글자들.
+  Save.dailyAdd = function (r) {
+    const dy = Save.daily(), pr = dy.prog, before = dy.list.map(function (it) { return Save.dailyNow(it) >= it.n; });
+    ['kills', 'boss', 'chests', 'evos', 'gold', 'runs', 'stars', 'rush'].forEach(function (k) { pr[k] = (pr[k] || 0) + (r[k] || 0); });
+    ['time', 'lv'].forEach(function (k) { pr[k] = Math.max(pr[k] || 0, r[k] || 0); });
+    if (!pr.heroes || typeof pr.heroes !== 'object') pr.heroes = {};
+    if (r.hero) pr.heroes[r.hero] = 1;
+    const out = [];
+    dy.list.forEach(function (it, i) { if (!before[i] && Save.dailyNow(it) >= it.n) out.push(Save.dailyText(it)); });
+    return out;
+  };
+  Save.dailyReady = function () {   // 받을 수 있는 상 수 (첫 화면 알림)
+    const dy = Save.daily(); let n = 0;
+    dy.list.forEach(function (it, i) { if (!dy.got[i] && Save.dailyNow(it) >= it.n) n++; });
+    if (!dy.gift && dy.got.every(function (g) { return g; })) n++;
+    return n;
+  };
+  Save.dailyClaim = function (i) {
+    const dy = Save.daily(), it = dy.list[i];
+    if (!it || dy.got[i] || Save.dailyNow(it) < it.n) return 0;
+    const st = Save.dailyDef(it.id).star;
+    dy.got[i] = 1; Save.data.stars += st; Save.store();
+    return st;
+  };
+  // 셋 다 받으면 선물 상자: 별 + 영구 강화 한 단계 (끝까지 올린 것과 다시 일어나기는 빼고).
+  Save.dailyGift = function () {
+    const d = Save.data, dy = Save.daily();
+    if (dy.gift || !dy.got.every(function (g) { return g; })) return null;
+    dy.gift = 1;
+    dy.streak = dy.lastAll === yesterday() ? dy.streak + 1 : 1;
+    dy.lastAll = dy.date;
+    d.st.dailyAll++;
+    const stars = SW.DAILY_GIFT + 20 * Math.min(6, dy.streak - 1);
+    d.stars += stars;
+    const opts = SW.UPS.filter(function (u) { return u.id !== 'revive' && (d.up[u.id] || 0) < u.max; });
+    let up = null;
+    if (opts.length) { up = opts[dhash(dy.date, 999) % opts.length]; d.up[up.id] = (d.up[up.id] || 0) + 1; }
+    const quests = Save.checkQuests();
+    Save.store();
+    return { stars: stars, up: up, streak: dy.streak, quests: quests };
   };
 
   // ---- 소리 ----

@@ -9,7 +9,8 @@
     p: { x: 0, y: 0, vx: 0, vy: 0, kb: 0, face: 1, walk: 0, moving: false, ground: false, hitX: false, hp: 10, hun: 10, inv: 0, fallTop: 0 },
     mobs: [], parts: [], mine: { x: 0, y: 0, p: 0 }, aim: null, keys: {},
     ptr: { down: false, x: 0, y: 0, btn: 0, t0: 0, sx: 0, sy: 0, last: '', used: false }, hover: { on: false, x: 0, y: 0 },
-    stats: null, quest: 0, bed: null, invDirty: true, hudDirty: true
+    stats: null, quest: 0, bed: null, invDirty: true, hudDirty: true,
+    ex: null, crits: []          // ex: 별·친구·모자·도감 선물·오늘의 미션 (새로 붙인 저장 묶음)
   });
   var p = G.p;
 
@@ -48,7 +49,7 @@
   G.add = function (k, n, src) {
     if (G.free) return 0;
     var st = IT[k].stack, i, s, m;
-    if (src) { G.stats.got[k] = (G.stats.got[k] || 0) + n; G.popKey = k; }
+    if (src) { G.stats.got[k] = (G.stats.got[k] || 0) + n; G.popKey = k; G.ev('got', k, n); }
     for (i = 0; i < SLOTS && n > 0; i++) { s = G.inv[i]; if (s && s.k === k && s.n < st) { m = Math.min(n, st - s.n); s.n += m; n -= m; } }
     for (i = 0; i < SLOTS && n > 0; i++) { if (!G.inv[i]) { m = Math.min(n, st); G.inv[i] = { k: k, n: m }; n -= m; } }
     G.invDirty = true;
@@ -70,17 +71,72 @@
   }
 
   // ── 할 일 ──────────────────────────────────────────
-  G.questCount = function (q) { return (G.stats[q.k[0]] || {})[q.k[1]] || 0; };
+  G.questCount = function (q) { return q.k[0] === 'book' ? G.bookCount() : ((G.stats[q.k[0]] || {})[q.k[1]] || 0); };
   G.checkQuest = function () {
     if (G.free || !G.on) return;
     var Q = BW.quests, done = 0;
     while (G.quest < Q.length && G.questCount(Q[G.quest]) >= Q[G.quest].n) {
       UI.celebrate(Q[G.quest].t); G.quest++; done++; R.confetti(p.x, p.y - 1.4); R.shake(0.6);
+      G.addStars(2);
+      if (G.quest < Q.length) for (var c = 0; c < BW.CHAPTERS.length; c++) if (BW.CHAPTERS[c][0] === G.quest) UI.toast('📖 ' + BW.CHAPTERS[c][1] + ' 시작!', 3500, true);
     }
-    if (done) { tune([523, 659, 784, 1047]); if (G.quest >= Q.length) UI.toast('🏆 할 일을 모두 해냈어요! 이제 마음껏 지어 봐요.', 4000); }
+    if (done) { tune([523, 659, 784, 1047]); if (G.quest >= Q.length) UI.toast('🏆 이야기를 모두 끝냈어요! 이제 마음껏 지어 봐요.', 4000); }
     UI.quest();
   };
   function stat(group, k, n) { G.stats[group][k] = (G.stats[group][k] || 0) + (n || 1); G.checkQuest(); }
+
+  // ── 별 ⭐ ─────────────────────────────────────────
+  G.addStars = function (n, x, y) {
+    if (G.free || !G.ex || !n) return;
+    G.ex.stars = Math.max(0, (G.ex.stars || 0) + n);
+    if (n > 0) floatText(x === undefined ? p.x : x, (y === undefined ? p.y - 2.4 : y), '⭐+' + n, '#ffe14a');
+    UI.stars();
+  };
+
+  // ── 도감: 한 번이라도 얻거나 만든 물건 ───────────────
+  var BOOK = null;
+  G.bookList = function () {
+    if (!BOOK) { BOOK = []; for (var k in IT) if (!IT[k].only) BOOK.push(k); }
+    return BOOK;
+  };
+  G.bookHas = function (k) { return !!((G.stats.got[k] || 0) + (G.stats.made[k] || 0)); };
+  G.bookCount = function () { var L = G.bookList(), n = 0; for (var i = 0; i < L.length; i++) if (G.bookHas(L[i])) n++; return n; };
+
+  // ── 오늘의 미션 (날짜가 바뀌면 3개를 새로 뽑는다) ─────
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  G.ensureDaily = function () {
+    if (G.free || !G.ex) return false;
+    var day = today(), dm = G.ex.dm;
+    if (dm && dm.day === day && dm.list && dm.list.length === 3) return false;
+    var h = G.seed | 0, i, j, idx = [];
+    for (i = 0; i < day.length; i++) h = Math.imul(h ^ day.charCodeAt(i), 16777619) + 7 | 0;
+    for (i = 0; i < BW.DAILY.length; i++) idx.push(i);
+    for (i = idx.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177) + i | 0; j = (h >>> 0) % (i + 1); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    G.ex.dm = { day: day, list: [{ i: idx[0], c: 0 }, { i: idx[1], c: 0 }, { i: idx[2], c: 0 }], all: 0 };
+    return true;
+  };
+  var FLOWERS = { flower_r: 1, flower_y: 1, flower_b: 1, flower_p: 1 };
+  G.ev = function (e, key, n) {
+    if (G.free || !G.on || !G.ex || !G.ex.dm) return;
+    var L = G.ex.dm.list, i, m, d, hit = false;
+    for (i = 0; i < L.length; i++) {
+      m = L[i]; d = BW.DAILY[m.i];
+      if (!d || m.done) continue;
+      if (d.e === e || d.e === e + ':' + key || (d.e === 'flower' && e === 'got' && FLOWERS[key])) {
+        m.c = Math.min(d.n, m.c + (n || 1)); hit = true;
+        if (m.c >= d.n) {
+          m.done = 1;
+          UI.toast('📅 오늘의 미션 완료! ' + d.t + ' ⭐+5', 3000, true); tune([659, 784, 988]);
+          G.addStars(5); R.stars(p.x, p.y - 1.2);
+          stat('ev', 'daily');
+        }
+      }
+    }
+    if (hit && !G.ex.dm.all && L.every(function (q) { return q.done; })) {
+      G.ex.dm.all = 1;
+      setTimeout(function () { if (!G.on) return; UI.toast('🎁 오늘의 미션 3개 모두 해냈어요! 보너스 ⭐+10', 3500, true); G.addStars(10); R.confetti(p.x, p.y - 1.4); }, 1200);
+    }
+  };
 
   // ── 부딪힘 ─────────────────────────────────────────
   function solid(x, y) { return B[world.get(x, y)].solid; }
@@ -162,6 +218,7 @@
   function breakBlock(x, y, forced) {
     var id = world.get(x, y), b = B[id], i = y * world.W + x, k;
     if (!canDig(id)) return false;
+    if (b.key === 'treasure') { openTreasure(x, y); return false; }
     if (b.key === 'chest') {
       var c = world.chests[i];
       if (c && c.some(function (s) { return s; })) { warn('상자를 먼저 비워요.'); return false; }
@@ -220,7 +277,7 @@
     if (b.key === 'chest') world.chests[y * world.W + x] = [];
     if (b.key === 'door' && world.get(x, y - 1) === 0 && !overlapsPlayer(x, y - 1)) world.set(x, y - 1, b.id);
     takeSel();
-    if (!G.free) stat('placed', b.key);
+    if (!G.free) { stat('placed', b.key); G.ev('place', b.key); }
     snd(300, 0.06, 'square', 0.04);
     return true;
   }
@@ -247,6 +304,11 @@
         G.time += (1.03 - G.phase) * DAY; G.mobs.length = 0;
         UI.toast('😴 잘 잤어요! 아침이에요 ☀️', 2500); tune([392, 523, 659]);
       } else UI.toast('🛏️ 이제 여기서 다시 시작해요. 밤에 누르면 잠을 자요.', 2500);
+    } else if (b.key === 'treasure') {
+      openTreasure(x, y);
+    } else if (b.key === 'rocket') {
+      if (G.free) return;
+      UI.launch(!(G.stats.ev.launch > 0));
     } else if (b.key === 'bush') {
       var n = 1 + ((Math.random() * 2) | 0);
       if (!G.free && !G.canAdd('berry', n)) { warn('가방이 가득 찼어요!'); return; }
@@ -265,7 +327,7 @@
     if (it.heal) p.hp = Math.min(10, p.hp + it.heal);
     takeSel(); G.hudDirty = true;
     floatText(p.x, p.y - 2, '냠냠!', '#ffe14a'); snd(440, 0.08, 'triangle', 0.07); snd(550, 0.1, 'triangle', 0.07);
-    stat('ate', 'n');
+    stat('ate', 'n'); G.ev('ate');
   };
 
   // ── 몹 (장난꾸러기 젤리) ─────────────────────────────
@@ -299,6 +361,7 @@
     G.mobs.splice(i, 1);
     bits(m.x - 0.5, m.y - 0.8, '#b684f5', 8); floatText(m.x, m.y - 1, '퐁!', '#e0c8ff'); snd(700, 0.12, 'sine', 0.08);
     if (drop && Math.random() < 0.6 && G.canAdd('jelly', 1)) { G.add('jelly', 1, true); floatText(m.x, m.y - 1.6, '+말랑 젤리'); }
+    if (drop) G.ev('jelly');
   }
   function updateMobs(dt) {
     spawnT -= dt;
@@ -415,7 +478,7 @@
       if (tm < 0) { mn.p = 0; warn('⛏️ ' + BW.PICK_NAME[b.tier] + '가 있어야 캐져요.'); return; }
       mn.p += dt / Math.max(0.05, tm);
       if (((mn.p * 5) | 0) !== (((mn.p - dt / Math.max(0.05, tm)) * 5) | 0)) snd(180 + Math.random() * 60, 0.04, 'square', 0.03);
-      if (mn.p >= 1) { mn.p = 0; if (breakBlock(t[0], t[1])) snd(240, 0.08, 'square', 0.05); }
+      if (mn.p >= 1) { mn.p = 0; if (breakBlock(t[0], t[1])) { snd(240, 0.08, 'square', 0.05); G.ev('dig'); } }
     } else {
       mn.p = 0;
       var key = t[0] + ',' + t[1];
@@ -431,6 +494,11 @@
     var t = ptrTile(ptr); ptr.sx = t[0]; ptr.sy = t[1];
     ptr.act = !!B[world.get(t[0], t[1])].act;      // 누를 때 이미 있던 것만 '톡 눌러 쓰기' 가 된다
     var w = R.toWorld(ptr.x, ptr.y);
+    var hs = G.inv[G.sel], feeding = !!(hs && IT[hs.k].food);
+    if (!G.free && (feeding || !ptr.act)) for (var j = G.crits.length - 1; j >= 0; j--) {   // 상자·로켓 같은 것을 누르면 그쪽이 먼저 (먹이를 들었을 때만 동물 먼저)
+      var c = G.crits[j];
+      if (Math.abs(w[0] - c.x) < 0.65 && w[1] > c.y - 1 && w[1] < c.y + 0.25 && inReach(Math.floor(c.x), Math.floor(c.y - 0.4))) { tapCritter(c, j); ptr.used = true; return; }
+    }
     for (var i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i];
       if (Math.abs(w[0] - m.x) < 0.7 && w[1] > m.y - 1.1 && w[1] < m.y + 0.3 && inReach(Math.floor(m.x), Math.floor(m.y - 0.4))) { hitMob(m, i); ptr.used = true; break; }
@@ -447,6 +515,157 @@
     }
   }
   G.cancelPointer = function () { G.ptr.down = false; G.mine.p = 0; };
+
+  // ── 보물 상자: 땅속을 다니면 가끔 근처 동굴 바닥에 나타난다 ──
+  var treT = 20;
+  var LOOT = [
+    null,
+    [['torch', 4], ['apple', 2], ['coal', 3], ['berry', 4], ['baked_apple', 1], ['sapling', 2], ['flower_p', 2]],
+    [['iron', 2], ['raw_iron', 3], ['glass', 3], ['baked_mushroom', 2], ['brick', 6], ['torch', 6]],
+    [['gold', 2], ['gem', 1], ['gold_apple', 1], ['lamp', 1], ['raw_gold', 3]]
+  ];
+  function underground() { var bx = Math.max(0, Math.min(world.W - 1, Math.floor(p.x))); return p.y > world.surf[bx] + 5; }
+  function caveSpot(dmin, dmax, ymin) {
+    for (var t = 0; t < 30; t++) {
+      var x = Math.floor(p.x + (Math.random() < 0.5 ? -1 : 1) * (dmin + Math.random() * (dmax - dmin))), y = Math.floor(p.y - 0.9 + (Math.random() - 0.5) * 16);
+      if (x < 2 || x > world.W - 3 || y < 2 || y > world.H - 9) continue;   // 맨 밑줄은 조작 단추에 가려서 피한다
+      if (world.get(x, y) !== 0 || !solid(x, y + 1) || y < world.surf[x] + ymin) continue;
+      return [x, y];
+    }
+    return null;
+  }
+  function treasureTick(dt) {
+    if (!underground()) return;
+    treT -= dt;
+    if (treT > 0) return;
+    treT = 45 + Math.random() * 35;
+    var cx = Math.floor(p.x), cy = Math.floor(p.y), x, y;
+    for (y = cy - 14; y <= cy + 14; y++) for (x = cx - 22; x <= cx + 22; x++) if (world.get(x, y) === ID.treasure) return;   // 가까이 이미 있으면 기다린다
+    var s = caveSpot(9, 20, 4);
+    if (!s) { treT = 8; return; }
+    world.set(s[0], s[1], ID.treasure);
+    UI.toast('✨ ' + (s[0] < p.x ? '왼쪽' : '오른쪽') + ' 어딘가에 보물 상자가 반짝여요!', 3000);
+    tune([988, 1319]);
+  }
+  function openTreasure(x, y) {
+    if (G.free) { removeTile(x, y); return; }
+    var d = y - world.surf[x], tier = d > 26 ? 3 : d > 12 ? 2 : 1;
+    var a = LOOT[tier][(Math.random() * LOOT[tier].length) | 0], t2 = 1 + ((Math.random() * tier) | 0), b = LOOT[t2][(Math.random() * LOOT[t2].length) | 0];
+    if (b[0] === a[0]) b = LOOT[1][(Math.random() * LOOT[1].length) | 0];
+    var loot = [a, b], stars = 3 + ((Math.random() * 4) | 0) + (tier - 1) * 2, lost = 0;
+    removeTile(x, y);
+    bits(x, y, ['#ffd23c', '#a456d4', '#fff6b8'], 12); R.stars(x + 0.5, y + 0.5); R.shake(0.4);
+    tune([523, 784, 1047, 1319]);
+    stat('ev', 'treasure'); G.ev('treasure');
+    loot.forEach(function (l) { lost += G.add(l[0], l[1], true); });
+    G.addStars(stars, x + 0.5, y - 0.4);
+    UI.treasure(loot, stars, lost);
+  }
+
+  // ── 동물 친구 ───────────────────────────────────────
+  var critT = 3, giftT = 90;
+  var GIFTS = ['berry', 'berry', 'apple', 'flower_r', 'flower_y', 'flower_b', 'flower_p', 'stick', 'coal', 'sapling'];
+  function petDef(k) { for (var i = 0; i < BW.PETS.length; i++) if (BW.PETS[i].k === k) return BW.PETS[i]; return null; }
+  G.petDef = petDef;
+  function newCrit(k, x, y, pet) { return { k: k, x: x, y: y, vx: 0, vy: 0, face: 1, ground: false, hitX: false, t: 1, mv: false, love: 0, pet: pet ? 1 : 0 }; }
+  function wildCount() { var n = 0; for (var i = 0; i < G.crits.length; i++) if (!G.crits[i].pet) n++; return n; }
+  function spawnCritter() {
+    if (wildCount() >= 2) return;
+    var i, x, y, cand = [];
+    if (underground()) {                                      // 동굴 속엔 버섯 꼬마
+      if (Math.random() < 0.5) return;
+      var s = caveSpot(8, 16, 3);
+      if (s) G.crits.push(newCrit('shroom', s[0] + 0.5, s[1] + 0.99));
+      return;
+    }
+    if (G.dayF < 0.75) return;
+    x = Math.floor(p.x + (Math.random() < 0.5 ? -1 : 1) * (9 + Math.random() * 9));
+    if (x < 3 || x > world.W - 4) return;
+    y = world.top[x] - 1;
+    if (y < 2 || world.get(x, y) !== 0 || !solid(x, y + 1) || Math.abs(y - p.y) > 14) return;
+    for (i = 0; i < BW.PETS.length; i++) if (BW.PETS[i].b.indexOf(world.biome[x]) >= 0) cand.push(BW.PETS[i].k);
+    if (!cand.length) return;
+    G.crits.push(newCrit(cand[(Math.random() * cand.length) | 0], x + 0.5, y + 0.99));
+  }
+  G.setPet = function (k) {
+    for (var i = G.crits.length - 1; i >= 0; i--) if (G.crits[i].pet) G.crits.splice(i, 1);
+    G.ex.pet = k || '';
+    if (k) { var c = newCrit(k, p.x - p.face * 1.2, p.y, true); G.crits.push(c); R.hearts(c.x, c.y - 0.8, 5); }
+  };
+  function tapCritter(c, j) {
+    var s = G.inv[G.sel], it = s && IT[s.k], d = petDef(c.k);
+    c.face = p.x > c.x ? 1 : -1;
+    if (!it || !it.food) {
+      R.hearts(c.x, c.y - 0.8, 1); snd(880, 0.06, 'sine', 0.05);
+      UI.toast(c.pet ? '💗 ' + d.n + ': 같이 가자!' : '💗 열매나 사과를 들고 톡 눌러 줘요!', 1800);
+      return;
+    }
+    takeSel(); G.ev('feed');
+    R.hearts(c.x, c.y - 0.8, 5); snd(660, 0.08, 'triangle', 0.07); snd(990, 0.1, 'triangle', 0.06);
+    floatText(c.x, c.y - 1.2, '냠냠!', '#ff9ac8');
+    if (c.pet) return;
+    c.love++;
+    if (c.love < 2) { UI.toast('💗 ' + BW.josa(d.n, '이', '가') + ' 좋아해요! 한 번 더!', 1800); return; }
+    var isNew = !G.ex.pets[c.k];
+    G.ex.pets[c.k] = 1;
+    if (isNew) {
+      UI.celebrate('새 친구 ' + d.n + '!'); R.confetti(c.x, c.y - 1); tune([523, 659, 784, 1047]);
+      G.addStars(5, c.x, c.y - 1.6); stat('ev', 'friend');
+    }
+    if (!G.ex.pet) { c.pet = 1; G.ex.pet = c.k; UI.toast('🐾 ' + BW.josa(d.n, '과', '와') + ' 함께 다녀요!', 2600); }
+    else { G.crits.splice(j, 1); R.hearts(c.x, c.y - 0.6, 6); UI.toast('📖 친구가 됐어요! 도감에서 함께 다닐 친구를 고를 수 있어요.', 3200); }
+    G.save();
+  }
+  function updateCritters(dt) {
+    critT -= dt;
+    if (critT <= 0) { critT = 4 + Math.random() * 4; spawnCritter(); }
+    var i, c, dx, dy, ax, far, inW;
+    for (i = G.crits.length - 1; i >= 0; i--) {
+      c = G.crits[i]; dx = p.x - c.x; dy = p.y - c.y;
+      inW = B[world.get(Math.floor(c.x), Math.floor(c.y - 0.3))].liquid;
+      if (c.pet) {
+        if (dx * dx + dy * dy > 16 * 16) { c.x = p.x - p.face * 0.8; c.y = p.y; c.vx = c.vy = 0; R.hearts(c.x, c.y - 0.6, 3); }
+        ax = (p.x - p.face * 1.3) - c.x;
+        c.vx = Math.abs(ax) > 0.5 ? (ax > 0 ? 1 : -1) * Math.min(6, Math.abs(ax) * 3) : c.vx * 0.5;
+        if (c.ground && c.hitX && Math.abs(ax) > 0.5) c.vy = -9.5;
+        if (c.ground && dy < -2.5 && Math.abs(dx) < 3) c.vy = -10;
+        if (Math.abs(c.vx) > 0.3) c.face = c.vx > 0 ? 1 : -1; else c.face = dx > 0 ? 1 : -1;
+        giftT -= dt;
+        if (giftT <= 0) {
+          giftT = 80 + Math.random() * 60;
+          var gk = GIFTS[(Math.random() * GIFTS.length) | 0];
+          if (G.canAdd(gk, 1)) { G.add(gk, 1, true); floatText(c.x, c.y - 1.3, '🎁 +' + IT[gk].name, '#ffe9a0'); R.hearts(c.x, c.y - 0.8, 3); snd(880, 0.1, 'triangle', 0.06); }
+        }
+      } else {
+        far = Math.abs(dx) > 40 || (G.dayF < 0.5 && Math.abs(dx) > 14 && !underground());
+        if (far) { G.crits.splice(i, 1); continue; }
+        c.t -= dt;
+        if (c.ground) {
+          c.vx *= 0.7;
+          if (c.t <= 0) {
+            c.t = 1 + Math.random() * 2;
+            if (Math.random() < 0.55) { c.face = Math.random() < 0.5 ? 1 : -1; c.vx = c.face * 2.4; c.vy = -5.5; }
+          }
+        }
+        if (c.love && Math.abs(dx) < 4) c.face = dx > 0 ? 1 : -1;
+      }
+      if (inW) c.vy = Math.max(-3, c.vy - 40 * dt); else c.vy = Math.min(20, c.vy + GRAV * dt);
+      moveEnt(c, c.vx * dt, c.vy * dt, 0.6, 0.6);
+      c.mv = !c.ground || Math.abs(c.vx) > 0.4;
+      if (c.y > world.H + 3) { if (c.pet) { c.x = p.x; c.y = p.y; } else G.crits.splice(i, 1); }
+    }
+  }
+
+  // 로켓을 다녀온 뒤 (UI 가 부른다)
+  G.launchDone = function (first) {
+    if (!G.on || G.free) return;
+    if (first) {
+      G.ex.hats.astro = 1; G.ex.hat = 'astro';
+      G.addStars(30); R.confetti(p.x, p.y - 1.4);
+    }
+    stat('ev', 'launch');
+    G.save();
+  };
 
   // ── 자라기 (묘목, 덤불) ─────────────────────────────
   var tickAcc = 0;
@@ -502,7 +721,7 @@
     if (!G.free) { if (isNight() && !nightSaid) { nightSaid = true; UI.toast('🌙 밤이 됐어요. 장난꾸러기 젤리를 조심해요!', 3000); } else if (G.phase < 0.5) nightSaid = false; }
     updatePlayer(dt);
     handlePointer(dt);
-    if (!G.free) updateMobs(dt);
+    if (!G.free) { updateMobs(dt); updateCritters(dt); treasureTick(dt); }
     randomTicks(dt);
     for (var i = G.parts.length - 1; i >= 0; i--) {
       var q = G.parts[i]; q.life -= dt;
@@ -511,7 +730,7 @@
     }
     var c = camTarget(), kf = Math.min(1, dt * 9);
     R.cam.x += (c[0] - R.cam.x) * kf; R.cam.y += (c[1] - R.cam.y) * kf;
-    saveT += dt; if (saveT > 10) { saveT = 0; G.save(); }
+    saveT += dt; if (saveT > 10) { saveT = 0; if (G.ensureDaily()) { UI.toast('📅 새 날! 오늘의 미션이 왔어요', 3000); G.invDirty = true; } G.save(); }
   }
   G.update = update;
 
@@ -529,9 +748,11 @@
     var ok = BW.store.save(G.slot, {
       v: 1, gen: world.gen, seed: G.seed, mode: G.mode, d: world.diffs(), inv: packInv(G.inv), sel: G.sel,
       p: [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100], hp: p.hp, hun: p.hun, time: Math.round(G.time),
-      bed: G.bed, ch: ch, q: G.quest, st: G.stats, fly: G.fly
+      bed: G.bed, ch: ch, q: G.quest, st: G.stats, fly: G.fly, ex: G.ex
     });
-    var m = BW.store.meta(); m[G.slot] = { mode: G.mode, seed: G.seed, when: Date.now() }; BW.store.setMeta(m);
+    var m = BW.store.meta(), mt = { mode: G.mode, seed: G.seed, when: Date.now() };
+    if (!G.free) { mt.st = G.ex.stars; mt.bk = G.bookCount(); mt.qt = BW.quests[G.quest] ? BW.quests[G.quest].t : ''; mt.pet = G.ex.pet; }
+    m[G.slot] = mt; BW.store.setMeta(m);
     if (!ok) warn('저장할 자리가 모자라요.');
   };
   G.start = function (slot, mode) {
@@ -554,15 +775,20 @@
       G.fly = mode === 'free';
       if (mode === 'free') ['grass', 'stone', 'plank', 'brick', 'glass', 'torch', 'door', 'ladder'].forEach(function (k2, j) { G.inv[j] = { k: k2, n: 1 }; });
     }
-    ['got', 'made', 'placed', 'ate'].forEach(function (g) { if (!G.stats[g]) G.stats[g] = {}; });
+    ['got', 'made', 'placed', 'ate', 'ev'].forEach(function (g) { if (!G.stats[g]) G.stats[g] = {}; });
+    var ex = (d && d.v === 1 && d.ex) || {};                // 옛 저장에는 없다 → 기본값
+    G.ex = { stars: ex.stars || 0, pets: ex.pets || {}, pet: ex.pet || '', hats: ex.hats || {}, hat: ex.hat || '', bookR: ex.bookR || 0, dm: ex.dm || null, ch3: ex.ch3 || 0 };
     G.free = G.mode === 'free';
+    G.crits.length = 0; critT = 3; treT = 20; giftT = 90;
+    var newDay = G.ensureDaily();
     p.vx = p.vy = p.kb = 0; p.inv = 1; p.fallTop = p.y; p.ground = false;
     while (hits(p.x, p.y, PW, PH) && p.y > 2) p.y -= 1;   // 혹시 블록 속이면 위로
     G.mobs.length = 0; G.parts.length = 0; G.mine.p = 0; G.ptr.down = false; G.keys = {}; G.digMode = 'dig';
     hunT = healT = starveT = 0; saveT = 0; nightSaid = false; landNow = landSaid = -1; landT = 0;
     G.on = true; G.paused = false; G.invDirty = G.hudDirty = true;
     calcDay(); snapCam();
-    UI.enter();
+    if (G.ex.pet && !G.free) G.setPet(G.ex.pet);
+    UI.enter(newDay && !!d);
     G.save();
   };
   G.stop = function () { G.save(); G.on = false; UI.showMenu(); };
@@ -585,7 +811,7 @@
     for (var k in r.ing) G.take(k, r.ing[k]);
     if (G.add(r.out, r.n, true)) { UI.toast('가방이 가득 차서 일부가 넘쳤어요!'); }
     snd(520, 0.07, 'triangle', 0.07); snd(780, 0.1, 'triangle', 0.07);
-    stat('made', r.out, r.n);
+    stat('made', r.out, r.n); G.ev('made', r.out);
     return true;
   };
 
@@ -607,7 +833,7 @@
     window.addEventListener('keydown', function (e) {
       if (!G.on) return;
       if (e.code === 'Escape') { UI.closePanel(); return; }
-      if (G.paused) { if (e.code === 'KeyE' || e.code === 'KeyC') UI.closePanel(); return; }
+      if (G.paused) { if (e.code === 'KeyE' || e.code === 'KeyC' || e.code === 'KeyB') UI.closePanel(); return; }
       unlock();
       if (KEYS[e.code]) { G.keys[KEYS[e.code]] = true; e.preventDefault(); }
       else if (/^Digit[1-8]$/.test(e.code)) { G.sel = +e.code.slice(5) - 1; G.invDirty = true; }
@@ -615,6 +841,7 @@
       else if (e.code === 'KeyC') UI.openCraft();
       else if (e.code === 'KeyQ') UI.toggleMode();
       else if (e.code === 'KeyF') G.eat();
+      else if (e.code === 'KeyB' && !G.free) UI.openBook();
     });
     window.addEventListener('keyup', function (e) { if (KEYS[e.code]) G.keys[KEYS[e.code]] = false; });
     window.addEventListener('blur', function () { G.keys = {}; G.cancelPointer(); });

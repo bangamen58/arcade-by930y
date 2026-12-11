@@ -1078,7 +1078,11 @@
     bear: { body: '#a86a3c', skin: '#b87a48', boot: '#5e3a20', s: 1.55, arm: 5.2 },
     work: { body: '#e8b23a', skin: '#ffe2c2', boot: '#6b4a2b', s: 0.82 },
     vilA: { body: '#ef8354', skin: '#ffe2c2', boot: '#7a4a2b', s: 0.78 }, // 마을 사람(화면 꾸밈용)
-    vilB: { body: '#4f9fd8', skin: '#ffe2c2', boot: '#2a4d7a', s: 0.8 }
+    vilB: { body: '#4f9fd8', skin: '#ffe2c2', boot: '#2a4d7a', s: 0.8 },
+    // 꼬마 영웅 별이 (옷 세 벌)
+    hero: { body: '#3f6fd8', skin: '#ffe2c2', boot: '#2a3d7a', s: 1.08, cape: '#e8443a', hair: '#7a4a2b' },
+    hero2: { body: '#ffffff', skin: '#ffe2c2', boot: '#c9608d', s: 1.08, cape: '#ff8fbf', hair: '#7a4a2b' },
+    hero3: { body: '#f2c230', skin: '#ffe2c2', boot: '#9a6a10', s: 1.08, cape: '#7a3fd0', hair: '#7a4a2b' }
   };
   Spr.LOOK = LOOK;
   var UW = 110, UH = 128, UOX = 55, UOY = 104;
@@ -1102,6 +1106,7 @@
       c.restore();
     }
     if (id === 'thief' && !back) ball(c, -8, -15 + bob, 6.5, '#d9b77a');
+    if (L.cape && !back) heroCape(c, L, bob, s);
     if (back) weapon(c, id, hx, hy, wang, a, o.carry);
     // 발
     if (!fly) {
@@ -1127,6 +1132,8 @@
     }
     if (o.foe) { c.beginPath(); c.ellipse(0, -20 + bob, 7.6, 2.4, 0, 0, 3.14); c.strokeStyle = '#d02c3c'; c.lineWidth = 3; c.stroke(); }
     if (id === 'thief' && back) ball(c, -2, -14 + bob, 7, '#d9b77a');
+    if (L.cape && back) heroCape(c, L, bob, s, true);
+    if (L.cape && !back) star(c, -3.5, -14 + bob, 2.6, '#ffd23f');
     c.restore();
     // 머리
     var mx = (back ? 0.5 : 1.6) + lean, my = -29.5 + bob + (id === 'wiz' ? -2 : 0);
@@ -1139,6 +1146,14 @@
     // 앞쪽 팔과 든 것
     if (!back) weapon(c, id, hx, hy, wang, a, o.carry);
     ball(c, hx, hy, arm, id === 'rock' || id === 'bear' ? L.body : L.skin);
+  }
+  function heroCape(c, L, bob, s, front) { // 펄럭이는 망토
+    var fl = [0, 1.5, 0, -1.5][s || 0];
+    c.beginPath(); c.moveTo(-7, -22 + bob); c.quadraticCurveTo(-15 - fl, -10, -13 - fl, 1);
+    c.quadraticCurveTo(0, front ? 4 : -1, 12 + fl, 1); c.quadraticCurveTo(14 + fl, -10, 7, -22 + bob); c.closePath();
+    var g = c.createLinearGradient(-14, 0, 14, 0); g.addColorStop(0, shade(L.cape, 0.15)); g.addColorStop(1, shade(L.cape, -0.35));
+    c.fillStyle = g; c.fill(); c.strokeStyle = LINE; c.lineWidth = 0.9; c.stroke();
+    if (front) { c.beginPath(); c.moveTo(0, -20 + bob); c.lineTo(0, -1); c.strokeStyle = shade(L.cape, -0.3); c.lineWidth = 1; c.stroke(); star(c, 0, -10 + bob, 3, '#ffd23f'); }
   }
   function face(c, id, x, y) {
     var ex = x + 2.2, ey = y + 1.2;
@@ -1217,6 +1232,13 @@
       case 'work':
         dome(c, x, y, 11.2, '#ff8f3a', -2.5); c.fillStyle = '#e0701e'; c.fillRect(x - 12, y - 4.4, 24, 2.2);
         break;
+      case 'hero': case 'hero2': case 'hero3': // 곱슬머리 + 작은 별 왕관
+        dome(c, x, y, 11, LOOK[id].hair, -3.5);
+        ball(c, x - 9 * d, y - 2, 3.4, LOOK[id].hair); ball(c, x + 6 * d, y - 8, 3, LOOK[id].hair);
+        c.beginPath(); c.moveTo(x - 6, y - 8.5); c.lineTo(x - 7, y - 15); c.lineTo(x - 3, y - 12); c.lineTo(x, y - 16.5); c.lineTo(x + 3, y - 12); c.lineTo(x + 7, y - 15); c.lineTo(x + 6, y - 8.5); c.closePath();
+        c.fillStyle = id === 'hero3' ? '#ffffff' : '#ffd23f'; c.fill(); c.strokeStyle = 'rgba(120,80,0,.7)'; c.lineWidth = 0.8; c.stroke();
+        star(c, x, y - 11.2, 2.2, id === 'hero2' ? '#ff6b9a' : '#4fb4ff');
+        break;
     }
   }
   function weapon(c, id, hx, hy, ang, a, cr) {
@@ -1253,6 +1275,14 @@
       case 'vilA': case 'vilB': // 들고 가는 바구니·물통
         if (cr === 'fruit') { c.translate(1, 3); egg(c, 0, 0, 7, 4.6, '#c9955a'); ball(c, -3, -3.4, 2.8, '#e8443a'); ball(c, 2.6, -3.8, 2.8, '#ff6b4a'); ball(c, 0, -5.6, 2.6, '#e8443a'); }
         else if (cr === 'dew') { c.translate(1, 3); c.fillStyle = '#9aa7b8'; c.strokeStyle = LINE; c.lineWidth = OLW; c.beginPath(); c.moveTo(-5.5, -4); c.lineTo(5.5, -4); c.lineTo(4.2, 4); c.lineTo(-4.2, 4); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.ellipse(0, -4, 5.5, 1.8, 0, 0, 6.2832); c.fillStyle = '#58bdf2'; c.fill(); c.stroke(); }
+        break;
+      case 'hero': case 'hero2': case 'hero3': // 별 칼
+        c.rotate(ang); c.strokeStyle = LINE; c.lineWidth = 0.8;
+        var bl = c.createLinearGradient(-2, 0, 2, 0); bl.addColorStop(0, '#ffffff'); bl.addColorStop(1, '#b8c4d6');
+        c.fillStyle = bl; c.beginPath(); c.moveTo(-1.9, -2); c.lineTo(-1.9, -18); c.lineTo(0, -21.5); c.lineTo(1.9, -18); c.lineTo(1.9, -2); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#ffd23f'; c.fillRect(-5, -3.2, 10, 2.6); c.strokeRect(-5, -3.2, 10, 2.6);
+        if (a >= 1) glow(c, 0, -14, 10, 'rgba(255,230,120,.75)');
+        star(c, 0, 1.8, 2.4, '#ffd23f');
         break;
       case 'bear': case 'work':
         c.rotate(ang); var m = id === 'bear' ? 1 : 0.6;

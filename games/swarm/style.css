@@ -256,3 +256,74 @@ canvas.ic { width: 48px; height: 48px; flex: none; display: block; }
 .scr > .cols { flex: 1 0 auto; justify-content: safe center; }
 .scr > * { flex-shrink: 0; }
 @media (orientation: landscape) and (max-height: 340px) { .scr { gap: 4px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); } }
+
+/* ---- 오늘의 미션 · 대장 연속 도전 · 상자 열기 (2612111200) ---- */
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row2 .opt { position: relative; min-height: 48px; }
+.row2 .opt.ready { background: linear-gradient(180deg, #fff3c2, #ffd23f); color: #4a2c00; box-shadow: 0 0 0 2px #fff, 0 0 12px 2px rgba(255, 210, 63, .7); animation: nudge 1.6s ease-in-out infinite; }
+.row2 .opt.lock { opacity: .6; }
+.badge { position: absolute; top: -5px; right: -3px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff4f7b; color: #fff; font-size: 12px; font-weight: 900;
+  line-height: 20px; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+@keyframes nudge { 0%, 100% { transform: none; } 50% { transform: scale(1.04); } }
+.nextline { text-align: center; font-size: 12.5px; font-weight: 800; background: rgba(30, 20, 50, .38); border-radius: 12px; padding: 6px 10px; line-height: 1.3;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .18); overflow-wrap: anywhere; }
+.nextline:empty { display: none; }
+.dhead { grid-column: 1 / -1; background: rgba(30, 20, 50, .38); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+.dhead b { font-size: 16px; font-weight: 900; }
+.dhead span { font-size: 12.5px; font-weight: 700; opacity: .92; }
+.it.dm canvas.ic { width: 44px; height: 44px; }
+.it .buy.glow { background: linear-gradient(180deg, #ffe878, #ffb820); box-shadow: 0 0 10px 2px rgba(255, 190, 40, .8); animation: nudge 1.2s ease-in-out infinite; }
+.gift { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-height: 76px; border-radius: 16px; padding: 8px 14px; text-align: left;
+  background: rgba(255, 255, 255, .55); color: #33294d; box-shadow: 0 3px 0 rgba(30, 20, 70, .22); }
+.gift canvas.ic { width: 58px; height: 58px; }
+.gift .tx { display: flex; flex-direction: column; gap: 2px; }
+.gift .tx b { font-size: 17px; font-weight: 900; }
+.gift .tx span { font-size: 12.5px; font-weight: 700; color: #5d5279; }
+.gift.ready { background: linear-gradient(120deg, #fff6c2, #ffd9ec, #d6f0ff); box-shadow: 0 0 0 3px #ffd23f, 0 0 18px 4px rgba(255, 210, 63, .75); animation: nudge 1.2s ease-in-out infinite; }
+.gift.ready canvas.ic { animation: wobble .7s ease-in-out infinite; }
+.gift.opened { background: #e9ffe6; }
+.gift:disabled:not(.opened) canvas.ic { filter: grayscale(.6); opacity: .75; }
+.rbosses { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.rb { background: rgba(255, 255, 255, .9); color: #33294d; border-radius: 12px; display: flex; flex-direction: column; align-items: center; padding: 4px 2px; min-width: 0; }
+.rb canvas { width: 100%; max-width: 64px; height: auto; aspect-ratio: 1; }
+.rb small { font-size: 10.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rb canvas.sil { filter: brightness(0) opacity(.35); }
+.it > canvas:not(.ic) { flex: none; }
+.go.rgo { grid-column: 1 / -1; flex: none; width: 100%; min-height: 54px; font-size: 18px; }
+
+/* 상자 열기: 닫힌 상자가 흔들 → 누르면 뚜껑 펑, 빛이 돌고 안의 것이 하나씩 */
+.cicon { position: relative; cursor: pointer; min-height: 116px; align-items: center; flex: none; }
+.cicon canvas.ic { position: relative; z-index: 1; }
+.cicon.shut canvas.ic { width: 80px; height: 80px; animation: wobble .6s ease-in-out infinite; }
+.cicon.open canvas.ic { width: 80px; height: 80px; animation: popopen .5s ease-out; }
+.cicon .rays { position: absolute; left: 50%; top: 50%; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 210, 63, .55) 0 12deg, transparent 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); mask: radial-gradient(circle, #000 25%, transparent 70%); }
+.cicon.open .rays { opacity: 1; animation: spin 4s linear infinite, raysin .4s ease-out; }
+.citems.hid, #chestStars.hid { visibility: hidden; }
+.citems.show .ci { animation: popin .35s ease-out backwards; }
+@keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg) scale(1.04); } 75% { transform: rotate(9deg) scale(1.04); } }
+@keyframes popopen { 0% { transform: scale(1); } 40% { transform: scale(1.35) translateY(-8px); } 100% { transform: scale(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes raysin { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes popin { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cicon.shut canvas.ic, .gift.ready, .gift.ready canvas.ic, .row2 .opt.ready, .it .buy.glow, .cicon.open .rays { animation: none; } }
+@media (orientation: landscape) and (max-height: 560px) { .row2 .opt { min-height: 44px; } .nextline { padding: 4px 8px; font-size: 12px; } }
+@media (orientation: landscape) and (max-height: 520px) { .cicon { min-height: 84px; } .cicon.shut canvas.ic, .cicon.open canvas.ic { width: 64px; height: 64px; } .cicon .rays { width: 90px; height: 90px; margin: -45px 0 0 -45px; } }
+/* 넓고 낮은 화면(PC 등): 메뉴가 한 줄로 길어져 시작 단추가 잘리지 않게 두 칸으로 */
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 700px) {
+  .cols { flex-direction: row; align-items: center; gap: 16px; max-width: 1000px; }
+  .bar { max-width: 1000px; }
+  .colA { flex: 1.1; }
+  .colB { flex: 1; }
+}
+/* 낮은 가로 폰: 단추 둘·안내 줄이 늘어난 만큼 줄여서 시작 단추가 한 화면에 들어오게 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .colB { gap: 5px; }
+  .opt.stage { min-height: 50px; }
+  .opt { min-height: 42px; }
+  .row2 .opt { min-height: 38px; flex-direction: row; gap: 6px; }
+  .row2 .opt small { display: none; }
+  .nextline { font-size: 11.5px; padding: 3px 8px; }
+  .ib, .go { height: 46px; }
+}

@@ -4,11 +4,16 @@
   var K = window.K = window.K || {};
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'mini-arcade:kart:save', GKEY = 'mini-arcade:kart:ghost:';
-  var sv = K.save = { ch: 0, body: 0, wheel: 0, cls: 0, cups: {}, best: {}, sound: true, opp: 7, track: 'beach', cup: 0 };
+  var sv = K.save = { ch: 0, body: 0, wheel: 0, cls: 0, cups: {}, best: {}, sound: true, opp: 7, track: 'beach', cup: 0,
+    // 더한 것(옛 저장에는 없다 → 기본값): 코인·산 것·꾸미기·도전 여행 별·오늘 미션·기록·배지
+    coins: 0, own: {}, paint: '', hat: '', flag: '', adv: {}, advSel: 0, day: '', dm: {}, rec: {}, badges: {} };
   try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') for (var n in sv) if (o[n] !== undefined && typeof o[n] === typeof sv[n]) sv[n] = o[n]; } catch (e) {}
   function store() { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) {} }
+  K.store = store;
   K.trophies = function () { var t = 0; for (var k in sv.cups) t += sv.cups[k] || 0; return t; };
-  function open(x) { return !x.need || K.trophies() >= x.need; }
+  // 트로피로 열리고, 차고에서 코인으로 산 부품(own['p:id'])도 열린다
+  function open(x) { return !x.need || K.trophies() >= x.need || !!sv.own['p:' + x.id]; }
+  K.isOpen = open;
   if (!K.CHARS[sv.ch] || !open(K.CHARS[sv.ch])) sv.ch = 0;
   if (!K.BODIES[sv.body] || !open(K.BODIES[sv.body])) sv.body = 0;
   if (!K.WHEELS[sv.wheel] || !open(K.WHEELS[sv.wheel])) sv.wheel = 0;
@@ -37,6 +42,7 @@
     var st = K.kartStats(sv.ch, sv.body, sv.wheel), h = '';
     K.STAT_NAMES.forEach(function (nm, i) { h += '<div class="st"><span>' + nm + '</span><i><u style="width:' + Math.round(st[i] / 6 * 100) + '%"></u></i></div>'; });
     $('stats').innerHTML = h;
+    if (K.meta) K.meta.drawHome();
   }
   function cycle(list, key, dir, label) {
     var i = sv[key];
@@ -79,15 +85,17 @@
   }
   function go(state) {
     Gm.state = state;
-    show('home', state === 'home'); show('setup', state === 'setup'); show('zone', state === 'race');
+    show('home', state === 'home'); show('setup', state === 'setup'); show('zone', state === 'race'); show('adv', state === 'adv'); show('garage', state === 'garage');
     document.body.classList.toggle('racing', state === 'race');
     if (state !== 'race') { K.hud.stop(); if (K.audio) { K.audio.engine(null); K.audio.stopMusic(); } }
-    if (state === 'home') drawHome(); else if (state === 'setup') drawSetup();
+    if (state === 'home') drawHome(); else if (state === 'setup') drawSetup(); else if (K.meta) K.meta.draw(state);
   }
-  K.goHome = function () { ['pause', 'result'].forEach(function (i) { show(i, false); }); Gm.race = null; Gm.cup = null; Gm.paused = false; go('home'); };
+  K.goHome = function (to) { if (K.meta) K.meta.flush(); ['pause', 'result'].forEach(function (i) { show(i, false); }); Gm.race = null; Gm.cup = null; Gm.paused = false; go(typeof to === 'string' ? to : 'home'); };
+  // 도전 여행에서 그만두면 도전 지도로 돌아간다
+  function quit() { K.goHome(Gm.mode === 'adv' ? 'adv' : 'home'); }
 
   // ---------- 경주 시작 ----------
-  function me(human) { return { ch: sv.ch, body: sv.body, wheel: sv.wheel, human: human !== false }; }
+  function me(human) { return { ch: sv.ch, body: sv.body, wheel: sv.wheel, human: human !== false, cos: { paint: sv.paint, hat: sv.hat, flag: sv.flag } }; }
   function rivals(n, cls, rnd) {
     var chs = [], i; for (i = 0; i < K.CHARS.length; i++) if (i !== sv.ch) chs.push(i);
     chs.sort(function () { return rnd() - 0.5; });
@@ -99,7 +107,9 @@
     Gm.opt = opt;
     var T = K.getTrack(opt.track);
     K.Scene.load(T);
+    if (K.meta) K.meta.flush();
     var race = Gm.race = K.newRace(opt);
+    opt.karts.forEach(function (c, i) { if (c.cos) race.karts[i].cos = c.cos; });
     Gm.paused = false; Gm.overT = 0; Gm.acc = 0;
     K.input.reset();
     go('race');
@@ -147,7 +157,7 @@
       title = hu.place + '등!'; sub = race.def.name;
       race.order.forEach(function (k, i) { h += row(i + 1, k, '', K.hud.fmt(k.ftime), k === hu); });
       sfx(hu.place <= 3 ? 'trophy' : 'finish');
-    } else {
+    } else if (mode === 'cup') {
       race.order.forEach(function (k, i) { var ri = cup.ord[k.idx]; k.gain = K.POINTS[i]; cup.pts[ri] += k.gain; k.total = cup.pts[ri]; k.ri = ri; });
       fin = cup.round >= 3;
       if (!fin) {
@@ -169,8 +179,12 @@
         if (window.Net && Net.score) { try { Net.score('kart', tot); } catch (e) {} }
       }
     }
+    if (mode === 'adv' && K.meta) { var ar = K.meta.advResult(race, row); title = ar.title; sub = ar.sub; h = ar.h; next = ar.next; again = true; }
+    var gain = K.meta ? K.meta.afterRace(race, mode, { fin: fin, md: md || 0, rec: !!rec }) : '';
+    $('rGain').innerHTML = gain; show('rGain', !!gain);
+    $('rNext').textContent = mode === 'adv' ? '다음 도전' : '다음 코스'; $('rAgain').textContent = mode === 'adv' ? '다시 도전' : '다시 달리기';
     $('rTitle').textContent = title; $('rSub').textContent = sub; $('rRows').innerHTML = h;
-    show('rNext', next); show('rAgain', again); $('rQuit').textContent = fin || mode !== 'cup' ? '첫 화면으로' : '그만하기';
+    show('rNext', next); show('rAgain', again); $('rQuit').textContent = mode === 'adv' ? '도전 지도' : fin || mode !== 'cup' ? '첫 화면으로' : '그만하기';
     $('rQuit').classList.toggle('main', !next && !again);
     show('result', true);
   };
@@ -184,6 +198,7 @@
   };
   function setSound(v) { sv.sound = v; store(); if (K.audio) K.audio.setOn(v); $('bSnd').textContent = v ? '🔊' : '🔇'; $('pSnd').textContent = v ? '소리 끄기' : '소리 켜기'; }
 
+  K.ui = { begin: begin, me: me, rivals: rivals, go: go, drawHome: drawHome, show: show, btn: btn, sfx: sfx };
   K.initUI = function () {
     function on(id, fn) { $(id).addEventListener('click', function () { if (K.audio) K.audio.unlock(); sfx('click'); fn(); }); }
     on('bodyL', function () { cycle(K.BODIES, 'body', -1, '몸체'); }); on('bodyR', function () { cycle(K.BODIES, 'body', 1, '몸체'); });
@@ -195,12 +210,13 @@
     on('bHelp', function () { show('help', true); }); on('helpX', function () { show('help', false); });
     on('bPause', function () { K.setPause(true); }); on('pGo', function () { K.setPause(false); });
     on('pRe', function () { show('pause', false); if (Gm.mode === 'cup') { Gm.cup.round = 0; Gm.cup.pts = [0, 0, 0, 0, 0, 0, 0, 0]; cupRace(); } else begin(Gm.opt.mode === 'time' ? Object.assign({}, Gm.opt, { ghost: Gm.opt.ghost }) : Gm.opt); });
-    on('pQuit', K.goHome); on('rQuit', K.goHome);
-    on('rAgain', function () { show('result', false); if (Gm.mode === 'time') K.startTime(Gm.opt.track, Gm.opt.cls); else begin(Gm.opt); });
-    on('rNext', function () { show('result', false); Gm.cup.round++; cupRace(); });
+    on('pQuit', quit); on('rQuit', quit);
+    on('rAgain', function () { show('result', false); if (Gm.mode === 'time') K.startTime(Gm.opt.track, Gm.opt.cls); else if (Gm.mode === 'adv') K.meta.startAdv(Gm.advStage); else begin(Gm.opt); });
+    on('rNext', function () { show('result', false); if (Gm.mode === 'adv') { K.meta.startAdv(Gm.advStage + 1); return; } Gm.cup.round++; cupRace(); });
     K.input.onPause = function () { if (Gm.state === 'race') K.setPause(!Gm.paused); };
     document.addEventListener('visibilitychange', function () { if (document.hidden && Gm.state === 'race' && !(K.debug && K.debug.noAutoPause)) K.setPause(true); });
     setSound(sv.sound);
+    if (K.meta) K.meta.init();
     go('home');
   };
 })();

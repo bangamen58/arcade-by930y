@@ -240,23 +240,41 @@
   UI.story = function () {
     var S = V.S, body = h('div', 'story'), total = 0, open = 0;
     for (var i = 0; i < V.STORY_N; i++) { total += S.story[i] || 0; if (S.story[i]) open = i + 1; }
-    body.appendChild(h('div', 'note', '차례대로 마을을 깨요. 모은 별 ' + total + ' / ' + V.STORY_N * 3 + ' · 새 별 하나마다 💎 1개'));
-    var grid = h('div', 'grid sg');
+    body.appendChild(h('div', 'note', '차례대로 마을을 깨요. 모은 별 ' + total + ' / ' + V.STORY_N * 3 + ' · 새 별 하나마다 💎 1개 · 👑 보스 판을 처음 깨면 🎁 황금 상자!'));
+    var grid = null;
     for (i = 0; i < V.STORY_N; i++) (function (i) {
-      var st = S.story[i] || 0, lock = i > open;
-      grid.appendChild(h('button', 'stage' + (lock ? ' dim' : '') + (i === open ? ' next' : ''), [h('b', null, lock ? '🔒' : String(i + 1)), h('small', null, V.STORY_NAMES[i]), h('span', 'st', [h('em', st >= 1 ? 'on' : '', '★'), h('em', st >= 2 ? 'on' : '', '★'), h('em', st >= 3 ? 'on' : '', '★')])], function () {
+      var st = S.story[i] || 0, lock = i > open, boss = i % 3 === 2;
+      if (i % 3 === 0) {
+        var ch = i / 3, T = V.themeOf(V.STORY_THEME[ch]), cs = 0;
+        for (var k = i; k < i + 3; k++) cs += S.story[k] || 0;
+        body.appendChild(h('div', 'chap', [T.icon + ' ' + (ch + 1) + '장 · ' + T.name, h('small', null, '★ ' + cs + ' / 9')]));
+        grid = h('div', 'grid sg'); body.appendChild(grid);
+      }
+      grid.appendChild(h('button', 'stage' + (lock ? ' dim' : '') + (i === open ? ' next' : '') + (boss ? ' boss' : ''), [boss ? h('i', 'bt', i === V.STORY_N - 1 ? '👑 마지막 보스' : '👑 보스' + (st ? '' : ' 🎁')) : null, h('b', null, lock ? '🔒' : String(i + 1)), h('small', null, V.STORY_NAMES[i]), h('span', 'st', [h('em', st >= 1 ? 'on' : '', '★'), h('em', st >= 2 ? 'on' : '', '★'), h('em', st >= 3 ? 'on' : '', '★')])], function () {
         if (lock) return UI.no('앞 판을 먼저 깨요');
         if (V.armySize() < 1) return UI.no('병사가 없어요. 훈련소에서 훈련해요');
         UI.close(); V.BC.start('story', V.storyBase(i));
       }));
     })(i);
-    body.appendChild(grid);
     UI.open('📖 이야기', body);
+    var nx = body.querySelector('.stage.next'); if (nx && open > 2) setTimeout(function () { nx.scrollIntoView({ block: 'center' }); }, 30);
   };
 
   // ---------- 할 일 ----------
-  UI.quests = function () {
+  var qTab = -1;
+  UI.quests = function (tab) {
+    if (tab !== undefined) qTab = tab;
+    else { // 받을 것이 있는 칸부터 보여 준다
+      var S0 = V.S, gn = 0; V.QUESTS.forEach(function (q) { if (!S0.qd[q.id] && q.stat(S0) >= q.need) gn++; });
+      qTab = gn ? 1 : V.D && V.D.dClaimable() ? 0 : qTab < 0 ? 0 : qTab;
+    }
     function render() {
+      var wrap = h('div', null), tabs = h('div', 'tabs', ['☀️ 오늘의 모험', '✅ 목표'].map(function (nm, i) { var b = h('button', 'tab' + (qTab === i ? ' on' : ''), nm, function () { qTab = i; UI.quests(i); }); b.id = 'qt_' + i; return b; }));
+      wrap.appendChild(tabs);
+      wrap.appendChild(qTab === 0 && V.D ? V.D.dailyView() : goals());
+      return wrap;
+    }
+    function goals() {
       var S = V.S, body = h('div', 'quests'), list = V.QUESTS.filter(function (q) { return !S.qd[q.id]; });
       list.sort(function (a, b) { return (b.stat(S) >= b.need ? 1 : 0) - (a.stat(S) >= a.need ? 1 : 0); });
       if (!list.length) body.appendChild(h('div', 'note', '모든 할 일을 끝냈어요! 대단해요!'));
@@ -273,7 +291,7 @@
       });
       return body;
     }
-    UI.open('✅ 할 일', render(), { live: { sig: function () { var S = V.S, s = Object.keys(S.qd).length + '|'; V.QUESTS.forEach(function (q) { if (!S.qd[q.id]) s += Math.min(q.need, q.stat(S)) + ','; }); return s; }, render: render } });
+    UI.open('✅ 할 일', render(), { live: { sig: function () { var S = V.S, s = qTab + '|' + (V.D ? V.D.dailySig() : '') + '|' + Object.keys(S.qd).length + '|'; V.QUESTS.forEach(function (q) { if (!S.qd[q.id]) s += Math.min(q.need, q.stat(S)) + ','; }); return s; }, render: render } });
   };
 
   // ---------- 방어 기록 ----------
@@ -330,6 +348,9 @@
       '⚔️ <b>훈련</b> · 훈련소에서 병사를 뽑아요. 쉼터가 넓을수록 많이 데려가요.',
       '🏹 <b>습격</b> · 병사 그림을 고르고 마을 바깥 땅을 누르면 병사가 내려가요. 꾹 누르고 있으면 계속 내려가요. 병사는 알아서 싸워요. 별 하나: 절반 부수기 · 둘: 성 부수기 · 셋: 전부!',
       '🛡️ <b>지키기</b> · 탑과 울타리, 함정으로 내 마을을 지켜요. 꺼 둔 동안 다녀간 습격은 🛡️ 기록에서 다시 볼 수 있어요.',
+      '🌟 <b>영웅</b> · 이야기 1판을 깨면 꼬마 영웅 별이가 와요. 싸울 때 금빛 단추로 한 번 내려요. 싸울수록 세져요.',
+      '☀️ <b>오늘의 모험</b> · ✅ 할 일에서 날마다 새 모험 3개! 다 끝내면 은빛 상자를 받아요.',
+      '🎁 <b>보물 상자</b> · 습격에서 이기거나 보스 판을 깨면 받아요. 스티커는 📒 도감에 붙어요.',
       '👆 <b>화면</b> · 끌면 움직이고, 두 손가락으로 벌리면 커져요. 컴퓨터는 마우스 휠로 크게·작게, 방향키로 움직여요.'].forEach(function (t) { var p = h('p'); p.innerHTML = t; body.appendChild(p); });
     body.appendChild(h('button', 'big up', '알았어요!', UI.close));
     UI.open('❓ 하는 방법', body);

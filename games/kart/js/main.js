@@ -73,8 +73,9 @@
         if (Gm.overT > 0) { Gm.overT += dt; if (Gm.overT > (race.human ? 1.2 : 0.3)) { Gm.overT = 0; K.showResult(); } }
       }
     } else {
-      var pv = document.getElementById('pv');
-      S.preview({ ch: K.save.ch, body: K.save.body, wheel: K.save.wheel }, Gm.state === 'home' ? pv.getBoundingClientRect() : null, cw, ch, dpr, (now - t0) / 1000 * 0.9);
+      // 첫 화면은 내 카트, 차고는 입혀 보는 꾸미기를 받침대 위에서 돌린다
+      var gar = Gm.state === 'garage', pv = document.getElementById(gar ? 'gpv' : 'pv');
+      S.preview(K.meta ? K.meta.pvCfg(gar) : { ch: K.save.ch, body: K.save.body, wheel: K.save.wheel }, Gm.state === 'home' || gar ? pv.getBoundingClientRect() : null, cw, ch, dpr, (now - t0) / 1000 * 0.9);
     }
   }
 

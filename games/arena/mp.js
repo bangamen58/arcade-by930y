@@ -578,6 +578,7 @@
     var emoji, title, good;
     if (W.mode === 'survival') { good = own.rank === 1; emoji = good ? '🏆' : own.rank <= 3 ? '🥈' : '🐾'; title = own.rank + '등!'; }
     else { good = own.win; emoji = own.win ? '🎉' : own.draw ? '🤝' : '💪'; title = own.win ? '우리 팀 승리!' : own.draw ? '비겼어요' : '아쉬워요'; }
+    if (A.Prog) { A.Prog.game({ mode: W.mode, good: good, kills: own.kills | 0 }); A.storeSave(); } // 오늘의 미션(내 기기에만 저장)
     $('mEmoji').textContent = emoji; $('mTitle').textContent = title;
     var rows = $('mRows'); rows.textContent = '';
     W.humans.forEach(function (f) {

@@ -488,10 +488,24 @@
     crystal: crystal,
     pink_block: function () { bricks('#f490c0'); },
     fence: fence,
-    flowerpot: flowerpot
+    flowerpot: flowerpot,
+    treasure: function () {                                     // 금테 두른 보물 상자 + 빛나는 보석
+      px(1, 6, 14, 9, '#8a3fb8'); px(1, 3, 14, 4, '#a456d4'); px(2, 2, 12, 1, '#c88af0'); px(2, 3, 12, 1, '#c88af0');
+      px(1, 10, 14, 1, '#6e2c98'); px(1, 14, 14, 1, '#4e1c70'); px(1, 7, 14, 1, '#3a1452');
+      px(1, 2, 1, 13, '#ffd23c'); px(14, 2, 1, 13, '#c8901a'); px(1, 6, 14, 1, '#ffd23c'); px(1, 15, 14, 1, '#c8901a'); px(2, 1, 12, 1, '#ffe98a');
+      px(6, 5, 4, 5, '#ffd23c'); px(6, 5, 4, 1, '#fff6b8'); px(9, 6, 1, 4, '#c8901a'); px(7, 7, 2, 2, '#52e0d0'); p1(14, 14, 1, 1, '#ffffff');
+      p1(6, 6, 2, 1, '#ffffff'); p1(6, 6, 1, 2, '#ffffff'); p1(26, 26, 2, 1, 'rgba(255,255,255,.6)');
+    },
+    rocket: function () {                                       // 작고 통통한 로켓
+      px(6, 1, 4, 1, '#e8404a'); px(5, 2, 6, 2, '#e8404a'); px(6, 1, 2, 1, '#ff9a9a');
+      px(4, 4, 8, 8, '#eef0f6'); px(4, 4, 2, 8, '#ffffff'); px(11, 4, 1, 8, '#b8bcc8'); px(5, 3, 6, 1, '#eef0f6');
+      px(6, 5, 4, 4, '#3a7ad0'); px(7, 5, 2, 1, '#8ac4ff'); px(6, 5, 1, 1, '#2a2340'); px(9, 8, 1, 1, '#2a2340'); p1(14, 12, 2, 2, '#ffffff');
+      px(2, 9, 2, 4, '#e8404a'); px(12, 9, 2, 4, '#e8404a'); px(1, 11, 1, 2, '#b82a38'); px(14, 11, 1, 2, '#b82a38');
+      px(4, 12, 8, 1, '#8f949e'); px(5, 13, 6, 1, '#6e737c'); px(6, 14, 4, 1, '#ff8a1a'); px(7, 15, 2, 1, '#ffd23c');
+    }
   };
   // 테두리를 둘러 줄 것 (네모 칸을 다 채우지 않는 그림)
-  var CUT = { glowshroom: 1, mush_stem: 1, palm: 1, palm_leaf: 1, coral: 1, pumpkin: 1, crystal: 1, fence: 1, flowerpot: 1, flower_p: 1, torch: 1, bush: 1, bush_empty: 1, flower_r: 1, flower_y: 1, flower_b: 1, mushroom: 1, sapling: 1, bed: 1, chest: 1, cactus: 1, trunk: 1, door: 1, door_open: 1, ladder: 1 };
+  var CUT = { treasure: 1, rocket: 1, glowshroom: 1, mush_stem: 1, palm: 1, palm_leaf: 1, coral: 1, pumpkin: 1, crystal: 1, fence: 1, flowerpot: 1, flower_p: 1, torch: 1, bush: 1, bush_empty: 1, flower_r: 1, flower_y: 1, flower_b: 1, mushroom: 1, sapling: 1, bed: 1, chest: 1, cactus: 1, trunk: 1, door: 1, door_open: 1, ladder: 1 };
 
   // 블록 그림판: 가로 = 번호, 세로 = 가지 수
   var atlas = (A.atlas = mk(S * B.length, S * NV));
@@ -696,6 +710,12 @@
     return (imgs[key] = c);
   };
   A.url = function (key) { return urls[key] || (urls[key] = A.img(key).toDataURL()); };
+  // 가방에 넣지 않는 블록(보물 상자 등)의 그림
+  A.tileUrl = function (key) {
+    if (urls['@' + key]) return urls['@' + key];
+    var c = mk(); c.getContext('2d').drawImage(atlas, BW.ID[key] * S, 0, S, S, 0, 0, S, S);
+    return (urls['@' + key] = c.toDataURL());
+  };
 
   // 화면 꾸밈(CSS)에서 쓰는 무늬
   function tex(name, id) {

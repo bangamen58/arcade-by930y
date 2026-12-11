@@ -21,11 +21,14 @@
     S.ready = true;
     return true;
   };
-  S.kartMesh = function (ch, body) {
-    var key = ch + '_' + body;
-    if (!kartMeshes[key]) kartMeshes[key] = G.mesh(K.buildBody(body, K.CHARS[ch].col, ch));
+  S.kartMesh = function (ch, body, paint) {
+    var key = ch + '_' + body + (paint ? '_' + paint : ''), pc = paint && K.cosById ? K.cosById('paint', paint) : null;
+    if (!kartMeshes[key]) kartMeshes[key] = G.mesh(K.buildBody(body, K.CHARS[ch].col, ch, pc ? pc.col : undefined));
     return kartMeshes[key];
   };
+  // 꾸미기: 모자(캐릭터 종류마다 머리 높이가 달라 따로 만든다)·깃발
+  S.hatMesh = function (id, ch) { var kd = K.CHARS[ch].kind, key = 'h_' + id + '_' + kd; if (!meshes[key]) meshes[key] = G.mesh(K.buildHat(id, kd)); return meshes[key]; };
+  S.flagMesh = function (id) { var key = 'f_' + id; if (!meshes[key]) meshes[key] = G.mesh(K.buildFlag(id)); return meshes[key]; };
   S.charMesh = function (ch) { if (!meshes['c' + ch]) meshes['c' + ch] = G.mesh(K.buildChar(ch)); return meshes['c' + ch]; };
   // 만화처럼 어두운 테두리선을 먼저 깔고 그 위에 그린다.
   function drawOut(m, mat, opt) {
@@ -33,11 +36,12 @@
     G.draw(m, mat, opt);
   }
   // 운전하는 캐릭터: 핸들 쪽으로 기울고, 달리면 통통 튀고, 빨라지면 뒤로 젖혀진다.
-  function drawChar(ch, base, t, a, opt) {
+  function drawChar(ch, base, t, a, opt, cos) {
     var P = K.CHAR_PIVOT;
     M.trs(tm, P[0], P[1] + a.up, P[2], a.yaw, a.pitch, a.roll, a.sx, a.sy, a.sx); M.mul(wm, base, tm);
     M.trs(tm, -P[0], -P[1], -P[2], 0, 0, 0, 1); M.mul(cm, wm, tm);
     drawOut(S.charMesh(ch), cm, opt);
+    if (cos && cos.hat) drawOut(S.hatMesh(cos.hat, ch), cm, opt);
   }
   var CA = { up: 0, yaw: 0, pitch: 0, roll: 0, sx: 1, sy: 1 };
   S.wheelMesh = function (w) { if (!meshes['w' + w]) { var o = K.buildWheel(w); meshes['w' + w] = G.mesh(o.mb); meshes['w' + w].r = o.r; } return meshes['w' + w]; };
@@ -184,14 +188,15 @@
     var ld = v.land > 0 ? Math.sin(v.land / 0.28 * Math.PI) : 0, kk = v.kick > 0 ? Math.sin(v.kick / 0.3 * Math.PI) : 0, sy = (1 - ld * 0.2) / sq;
     M.trs(km, k.x, k.y + hop + bob, k.z, yaw, v.pitch, -k.steer * 0.1 - v.dv * 0.14, sq * (1 + ld * 0.12 - kk * 0.06), sy, sq * (1 + kk * 0.16));
     var wm0 = S.wheelMesh(k.wheel);
-    drawOut(S.kartMesh(k.ch, k.body), km, opt);
+    drawOut(S.kartMesh(k.ch, k.body, k.cos && k.cos.paint), km, opt);
+    if (k.cos && k.cos.flag) { drawOut(S.flagMesh(k.cos.flag), km, opt); }
     for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], WP[i][2] ? k.steer * 0.45 : 0, v.wsp, 0, 1); M.mul(wm, km, tm); drawOut(wm0, wm, opt); }
     var spk = Math.min(1, k.sp / 12), cheer = k.fin && k.place > 0 && k.place <= 3;
     v.lean += ((k.steer * 0.2 + v.dv * 0.22) - v.lean) * Math.min(1, dt * 8); v.back += ((fastK ? -0.2 : k.air ? -0.1 : 0) - v.back) * Math.min(1, dt * 8);
     CA.up = Math.abs(Math.sin(t * (cheer ? 9 : 11) + k.idx * 1.7)) * (cheer ? 0.16 : 0.035 * spk) + ld * -0.05 + (k.air ? 0.06 : 0);
     CA.yaw = k.steer * 0.35 + (k.spin > 0 ? Math.sin(t * 30) * 0.3 : 0); CA.pitch = v.back + kk * -0.15; CA.roll = -v.lean + (k.spin > 0 ? Math.sin(t * 22) * 0.2 : 0);
     CA.sy = 1 + (k.air ? 0.06 : 0) - ld * 0.1 + Math.sin(t * 11 + k.idx * 1.7) * 0.02 * spk; CA.sx = 1 / Math.sqrt(CA.sy);
-    drawChar(k.ch, km, t, CA, opt);
+    drawChar(k.ch, km, t, CA, opt, k.cos);
     if (k.wings > 0) { M.trs(tm, 0, 1.0, -0.3, 0, 0, Math.sin(t * 16) * 0.25, 1.7); M.mul(wm, km, tm); G.draw(meshes.i_wings, wm); }
     if (k.slow > 0) { M.trs(wm, k.x, k.y + 3 + Math.sin(t * 5) * 0.1, k.z, t, 0, 0, 1.3); G.draw(meshes.i_cloud, wm); }
   }
@@ -262,7 +267,7 @@
     G.flush(alphaB, vp, false); gl.disable(gl.POLYGON_OFFSET_FILL);
     G.begin(env);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    if (race.gpos && race.human) { var gk = S.ghostK || (S.ghostK = { vis: null, idx: 9, steer: 0, drift: 0, sp: 20, slope: 0, spin: 0, fall: 0, hop: 0, wings: 0, slow: 0, vy: 0, air: false }); gk.x = race.gpos.x; gk.y = race.gpos.y; gk.z = race.gpos.z; gk.h = race.gpos.h; gk.ch = race.human.ch; gk.body = race.human.body; gk.wheel = race.human.wheel; drawKart(gk, t, dt, { alpha: 0.42, add: [0.15, 0.2, 0.3] }); }
+    if (race.gpos && race.human) { var gk = S.ghostK || (S.ghostK = { vis: null, idx: 9, steer: 0, drift: 0, sp: 20, slope: 0, spin: 0, fall: 0, hop: 0, wings: 0, slow: 0, vy: 0, air: false }); gk.x = race.gpos.x; gk.y = race.gpos.y; gk.z = race.gpos.z; gk.h = race.gpos.h; gk.ch = race.human.ch; gk.body = race.human.body; gk.wheel = race.human.wheel; gk.cos = race.human.cos; drawKart(gk, t, dt, { alpha: 0.42, add: [0.15, 0.2, 0.3] }); }
     gl.depthMask(false);
     for (i = 0; i < race.karts.length; i++) { var s = race.karts[i]; if (s.shield > 0 && s.fall <= 0) { var bs = 2.1 + Math.sin(t * 6) * 0.08; M.trs(wm, s.x, s.y + 0.85, s.z, t, 0, 0, bs); G.draw(meshes.i_bubble, wm, { alpha: s.shield < 2 && (t * 8 | 0) % 2 ? 0.15 : 0.38 }); } }
     gl.depthMask(true); gl.disable(gl.BLEND);
@@ -281,11 +286,12 @@
     G.begin(penv);
     if (withPed) G.draw(meshes.ped, null);
     if (cfg.mesh) { M.trs(km, 0, cfg.y || 0, 0, t, cfg.pitch || 0, 0, cfg.s || 1); if (cfg.outline) drawOut(cfg.mesh, km); else G.draw(cfg.mesh, km); return; }
-    M.trs(km, 0, 0, 0, t, 0, 0, 1); drawOut(S.kartMesh(cfg.ch, cfg.body), km);
+    M.trs(km, 0, 0, 0, t, 0, 0, 1); drawOut(S.kartMesh(cfg.ch, cfg.body, cfg.cos && cfg.cos.paint), km);
+    if (cfg.cos && cfg.cos.flag) drawOut(S.flagMesh(cfg.cos.flag), km);
     var wm0 = S.wheelMesh(cfg.wheel);
     for (var i = 0; i < 4; i++) { M.trs(tm, WP[i][0], wm0.r, WP[i][1], 0, t * 2, 0, 1); M.mul(wm, km, tm); drawOut(wm0, wm); }
     CA.up = Math.abs(Math.sin(t * 4)) * 0.05; CA.yaw = Math.sin(t * 1.3) * 0.3; CA.pitch = 0; CA.roll = Math.sin(t * 2.1) * 0.08; CA.sy = 1 + Math.sin(t * 4) * 0.025; CA.sx = 1 / Math.sqrt(CA.sy);
-    drawChar(cfg.ch, km, t, CA);
+    drawChar(cfg.ch, km, t, CA, null, cfg.cos);
   }
   S.preview = function (cfg, rect, cw, ch, dpr, t) {
     var gl = G.gl; gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

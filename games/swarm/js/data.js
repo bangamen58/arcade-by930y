@@ -172,13 +172,14 @@
         [5.4, 315, 'hat:2 bat:5 mochi:2 frog:2'], [6.0, 355, 'turtle:1 snow:2 ghost:4 balloon:3'], [6.4, 375, 'turtle:2 hat:2 burr:5 cloud:4'],
         [7.4, 405, 'turtle:2 snow:3 bat:5 mochi:3'], [8.2, 425, 'turtle:2 snow:3 hat:2 bat:5 balloon:3 ghost:4']]) },
     // 새 무대 셋: 규칙은 그대로, 바닥·장애물·떠다니는 것·장난꾸러기 빛깔만 다르다. 앞 무대를 깨면 열린다.
-    { id: 'candy', name: '사탕 마을', d: '알록달록 달콤한 길', hp: 1.25, star: 1.9, seed: 51, obC: 240, obP: 0.3, obJ: 60, obR0: 24, obR1: 36,
+    // 사탕 마을은 얼음 호수보다 쉬웠다(시험 판 평균 828초 > 810초). 무대 순서대로 어려워지게 체력·나오는 빠르기를 올리고 붕붕 벌 일부를 밤송이·모자로 바꿨다.
+    { id: 'candy', name: '사탕 마을', d: '알록달록 달콤한 길', hp: 1.54, rate: 1.23, star: 1.9, seed: 51, obC: 240, obP: 0.3, obJ: 60, obR0: 24, obR1: 36,
       col: ['#ffc9de', '#ffb3cf'], boss: ['kingjelly', 'shroomking', 'thunder', 'snowking', 'hatking'],
       waves: waves([
         [1.3, 45, 'jelly:3 bjelly:2'], [1.8, 65, 'jelly:2 bjelly:2 bee:2'], [2.3, 90, 'bjelly:2 mochi:1 bee:2 cloud:1'], [2.4, 105, 'mochi:1 balloon:1 cloud:3 bjelly:2'],
-        [2.9, 135, 'balloon:2 burr:2 mochi:1 cloud:2'], [3.3, 165, 'mochi:2 frog:1 bee:3 bjelly:2'], [3.5, 185, 'balloon:2 hat:1 cloud:3 mochi:1'],
-        [4.0, 215, 'mochi:3 burr:3 balloon:2 bee:3'], [4.5, 255, 'ghost:2 balloon:3 hat:1 bjelly:3'], [4.8, 275, 'turtle:1 mochi:3 bat:3 balloon:2'],
-        [5.4, 315, 'hat:2 bat:4 mochi:2 balloon:3'], [6.0, 355, 'turtle:1 snow:1 ghost:3 balloon:3 bee:4'], [6.4, 375, 'turtle:2 hat:2 mochi:4 bat:4'],
+        [2.9, 135, 'balloon:2 burr:2 mochi:1 cloud:2'], [3.3, 165, 'mochi:2 frog:1 burr:3 bjelly:2'], [3.5, 185, 'balloon:2 hat:1 cloud:3 mochi:1'],
+        [4.0, 215, 'mochi:3 burr:3 balloon:2 hat:1 ghost:2'], [4.5, 255, 'ghost:2 balloon:3 hat:1 bjelly:3'], [4.8, 275, 'turtle:1 mochi:3 bat:3 balloon:2'],
+        [5.4, 315, 'hat:2 bat:4 mochi:2 balloon:3'], [6.0, 355, 'turtle:1 snow:1 ghost:3 balloon:3 burr:4'], [6.4, 375, 'turtle:2 hat:2 mochi:4 bat:4'],
         [7.4, 405, 'turtle:2 mochi:4 balloon:4 bat:4'], [8.2, 425, 'turtle:2 snow:2 hat:2 bat:5 balloon:4 mochi:3']]) },
     { id: 'night', name: '반딧불 정원', d: '반짝반짝 밤 정원', hp: 1.3, star: 2.2, seed: 67, obC: 210, obP: 0.4, obJ: 34, obR0: 30, obR1: 44,
       col: ['#3f6f7a', '#35606c'], boss: ['thunder', 'shroomking', 'kingjelly', 'snowking', 'hatking'],
@@ -271,6 +272,28 @@
     Q('codex15', '장난꾸러기 15가지 만나기', function (S) { return [S.enemyKinds, 15]; }, { star: 150 }),
     Q('wp12', '무기 12가지 써 보기', function (S) { return [S.weaponKinds, 12]; }, { star: 200 }),
     Q('nohit', '시작하고 1분 동안 한 번도 안 맞기', function (S) { return [S.noHit, 1]; }, { star: 60 }),
-    Q('ups10', '영구 강화 10번 하기', function (S) { return [S.upBuys, 10]; }, { star: 100 })
+    Q('ups10', '영구 강화 10번 하기', function (S) { return [S.upBuys, 10]; }, { star: 100 }),
+    Q('rush1', '대장 연속 도전 성공하기', function (S) { return [S.rushWins, 1]; }, { star: 300 }),
+    Q('daily7', '오늘의 미션 7번 다 하기', function (S) { return [S.dailyAll, 7]; }, { star: 400 })
   ];
+
+  // ---- 오늘의 미션 ----  날짜마다 셋을 골라 준다. k: 오늘 모은 값 열쇠, sum: 하루 동안 더하기(아니면 한 판 최고)
+  SW.DAILY = [
+    { id: 'kill', t: '장난꾸러기 {n} 퐁!', k: 'kills', n: [300, 500, 800], sum: 1, star: 60 },
+    { id: 'time', t: '한 판에 {m}분 버티기', k: 'time', n: [180, 300, 420], star: 70 },
+    { id: 'boss', t: '대장 {n}번 물리치기', k: 'boss', n: [1, 2], sum: 1, star: 90 },
+    { id: 'chest', t: '보물 상자 {n}개 열기', k: 'chests', n: [2, 3, 4], sum: 1, star: 60 },
+    { id: 'evo', t: '무기 진화 한 번 하기', k: 'evos', n: [1], sum: 1, star: 100 },
+    { id: 'lv', t: '한 판에서 레벨 {n} 되기', k: 'lv', n: [12, 16, 20], star: 60 },
+    { id: 'gold', t: '황금 젤리 {n}마리 잡기', k: 'gold', n: [1, 2], sum: 1, star: 70 },
+    { id: 'runs', t: '{n}판 놀기', k: 'runs', n: [2, 3], sum: 1, star: 50 },
+    { id: 'heroes', t: '용사 {n}명으로 놀기', k: 'heroes', n: [2], star: 70 },
+    { id: 'stars', t: '별 {n}개 모으기', k: 'stars', n: [100, 200, 300], sum: 1, star: 60 },
+    { id: 'rush', t: '대장 연속 도전 해 보기', k: 'rush', n: [1], sum: 1, star: 80, need: 'rush' }
+  ];
+  SW.DAILY_GIFT = 120;   // 셋 다 하면 여는 선물 상자 기본 별
+
+  // ---- 대장 연속 도전 ----  대장 다섯을 차례로. hp: 보통 판 대장 체력에 곱하는 값
+  SW.RUSH = { n: 5, hp: [0.5, 0.55, 0.6, 0.65, 0.75], dmg: 1.3, startLv: 6, bonusLv: 2, rest: 6, wave: [1, 3, 5, 8, 11], rate: 0.8, growth: 1.4,
+    clear: 150, again: 60, open: 1 };
 })();

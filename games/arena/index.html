@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612101925"></script><script src="../../shared/net-config.js?v=2612101925"></script><script src="../../shared/net.js?v=2612101925"></script><script src="../../shared/fit.js?v=2612101925"></script><script src="../../shared/music.js?v=2612101925"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612111058"></script><script src="../../shared/net-config.js?v=2612111058"></script><script src="../../shared/net.js?v=2612111058"></script><script src="../../shared/fit.js?v=2612111058"></script><script src="../../shared/music.js?v=2612111058"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>동물 대전</title>
-<link rel="stylesheet" href="style.css?v=2612110100">
+<link rel="stylesheet" href="style.css?v=2612111200">
 </head>
 <body>
 <div id="safe"></div>
@@ -21,6 +21,8 @@
     <div class="colA">
       <div id="chars" class="chars"></div>
       <div id="detail" class="detail"></div>
+      <div id="feats" class="row4 feats"></div>
+      <div id="hint" class="hint"></div>
     </div>
     <div class="colB">
       <div class="lab">놀이 방법</div>
@@ -101,13 +103,30 @@
   <div class="card">
     <div class="em" id="rEmoji"></div>
     <h2 id="rTitle"></h2>
+    <div id="rStars" class="stars"></div>
     <p id="rText"></p>
-    <div class="rw"><span>🏆 <b id="rTr"></b></span><span>🪙 <b id="rCo"></b></span></div>
+    <div class="rw"><span id="rTrBox">🏆 <b id="rTr"></b></span><span>🪙 <b id="rCo"></b></span></div>
     <p id="rNew"></p>
     <div class="btns">
       <button id="back" type="button">캐릭터 고르기</button>
       <button id="again" class="main" type="button">한 판 더!</button>
     </div>
+  </div>
+</div>
+
+<div id="pnl" class="ov hide">
+  <div class="card pnl">
+    <div class="ph"><h2 id="pT"></h2><button id="pX" class="px" type="button" aria-label="닫기">✕</button></div>
+    <div id="pB" class="pb"></div>
+  </div>
+</div>
+
+<div id="chest" class="ov hide">
+  <div class="card">
+    <div id="cBox" class="cbox">🎁</div>
+    <h2 id="cT"></h2>
+    <p id="cP"></p>
+    <div class="btns"><button id="cOk" class="main" type="button">좋아요!</button></div>
   </div>
 </div>
 
@@ -122,14 +141,16 @@
   </div>
 </div>
 
-<script src="../../shared/home.js?v=2612110100" data-pos="tl"></script>
-<script src="data.js?v=2612110100"></script>
-<script src="world.js?v=2612110100"></script>
-<script src="ai.js?v=2612110100"></script>
-<script src="render.js?v=2612110100"></script>
-<script src="input.js?v=2612110100"></script>
-<script src="link.js?v=2612110100"></script>
-<script src="mp.js?v=2612110100"></script>
-<script src="ui.js?v=2612110100"></script>
+<script src="../../shared/home.js?v=2612111200" data-pos="tl"></script>
+<script src="data.js?v=2612111200"></script>
+<script src="world.js?v=2612111200"></script>
+<script src="ai.js?v=2612111200"></script>
+<script src="render.js?v=2612111200"></script>
+<script src="input.js?v=2612111200"></script>
+<script src="link.js?v=2612111200"></script>
+<script src="mp.js?v=2612111200"></script>
+<script src="prog.js?v=2612111200"></script>
+<script src="ui.js?v=2612111200"></script>
+<script src="panels.js?v=2612111200"></script>
 </body>
 </html>

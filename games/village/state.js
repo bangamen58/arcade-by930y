@@ -105,6 +105,7 @@
     V.pay(d.res, V.buildCost(t));
     var b = { id: S.nid++, t: t, lv: tm ? 0 : 1, x: x, y: y, up: tm ? now + tm * 1000 : 0, us: now, ct: now, st: 0 };
     S.b.push(b);
+    V.bump('builds');
     V.saveSoon();
     return b;
   };
@@ -125,6 +126,7 @@
     V.pay(d.res, V.bCost(b.t, b.lv + 1));
     if (d.prod) { b.st = V.stored(b); b.ct = now; }
     if (tm) { b.up = now + tm * 1000; b.us = now; } else { b.lv++; if (b.t === 'wall') V.bump('wallUp'); }
+    V.bump('builds');
     V.saveSoon();
     return '';
   };

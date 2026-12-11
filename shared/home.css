@@ -161,3 +161,20 @@ main h2 { font-weight: 900; color: #5a3a86; text-shadow: 0 1px 0 rgba(255, 255, 
 #top button, #top a { border: 2px solid #5a3a86; box-shadow: 0 3px 0 #5a3a86; font-weight: 800; }
 #top button, #top a { box-sizing: border-box; display: inline-flex; align-items: center; line-height: 1; }
 @media (max-width: 480px) { #top { gap: 6px; } #top button, #top a { font-size: 13px; padding: 0 9px; height: 36px; } }
+
+/* ---------- 차분하게(2026-12-11): 움직이는 배경·번쩍임을 빼고, 그림은 카드 위쪽에 얌전히, 이름은 흰 바탕 아래에 ---------- */
+.deco, .g .shine { display: none !important; }
+.joy { animation: none; }
+body { background: linear-gradient(180deg, #fff4f8, #f2f6ff 60%, #eefaf4); }
+.logo { color: #5a3a86; -webkit-text-stroke: 0; text-shadow: none; }
+main h2 { color: #6a5a8a; text-shadow: none; }
+.g, .g.big, .k-a, .k-b, .k-c, .k-d { border: 0; background: #fff; box-shadow: 0 1px 2px rgba(60, 40, 90, .08), 0 4px 12px rgba(60, 40, 90, .10); border-radius: 18px; }
+.g:active { transform: scale(.97); box-shadow: 0 1px 3px rgba(60, 40, 90, .12); }
+.g.pic { justify-content: flex-start; background: #fff; padding: 5px 5px 0; }
+.g.pic .th { position: static; flex: 1 1 0; min-height: 0; width: 100%; border-radius: 13px; object-fit: cover; }
+.g.pic b, .g.pic small { color: #3b3350; text-shadow: none; background: none; flex: none; }
+.g.pic b { padding: 4px 4px 1px; font-size: clamp(12px, min(13cqh, 10cqw), 20px); font-weight: 800; }
+.g.pic small { padding: 0 4px 6px; color: #8a80a0; font-size: clamp(10px, min(9cqh, 7cqw), 14px); }
+.g.pic b:last-of-type { padding-bottom: 6px; }
+.sec-mini .g.pic small, .g i { display: none; }
+#top button, #top a { border: 0; box-shadow: 0 1px 2px rgba(60, 40, 90, .1), 0 3px 8px rgba(60, 40, 90, .1); }

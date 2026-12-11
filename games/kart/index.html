@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612110100"></script><script src="../../shared/net-config.js?v=2612110100"></script><script src="../../shared/net.js?v=2612110100"></script><script src="../../shared/fit.js?v=2612110100"></script><script src="../../shared/music.js?v=2612110100"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
+<!--gate--><meta name="robots" content="noindex,nofollow"><script src="../../shared/gate.js?v=2612111058"></script><script src="../../shared/net-config.js?v=2612111058"></script><script src="../../shared/net.js?v=2612111058"></script><script src="../../shared/fit.js?v=2612111058"></script><script src="../../shared/music.js?v=2612111058"></script><link rel="icon" href="../../shared/../icons/icon-192.png"><!--/gate-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>꼬마 카트</title>
-<link rel="stylesheet" href="style.css?v=2612110100">
+<link rel="stylesheet" href="style.css?v=2612111500">
 </head>
 <body>
 <div id="safe"></div>
@@ -15,7 +15,7 @@
 <div id="home" class="scr">
   <div class="bar">
     <h1>꼬마 카트</h1>
-    <span class="chip">🏆 <b id="trN">0</b></span>
+    <span class="chip">🏆 <b id="trN">0</b> <span class="cn">🪙 <b id="coinN">0</b></span></span>
     <button id="bSnd" class="ib" type="button" aria-label="소리">🔊</button>
     <button id="bHelp" class="ib" type="button" aria-label="조작법">❓</button>
   </div>
@@ -36,6 +36,12 @@
         <button id="mTime" class="go b2" type="button">⏱<span>혼자 달리기</span></button>
         <button id="mFree" class="go b3" type="button">🚩<span>자유 한 판</span></button>
       </div>
+      <div class="subs">
+        <button id="mAdv" class="sb adv" type="button">🗺<span>도전 여행</span><i id="advDot" class="dot new hide">NEW</i></button>
+        <button id="mGar" class="sb" type="button">🛠<span>차고</span></button>
+        <button id="mMis" class="sb" type="button">📋<span>오늘 미션</span><i id="misDot" class="dot hide"></i></button>
+        <button id="mRec" class="sb" type="button">📖<span>기록장</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -52,6 +58,34 @@
     <div class="gorow">
       <button id="suBack" class="opt" type="button">돌아가기</button>
       <button id="suGo" class="go" type="button">출발!</button>
+    </div>
+  </div>
+</div>
+
+<div id="adv" class="scr hide">
+  <div class="bar"><h1>🗺 도전 여행</h1><span class="chip" id="advChip"></span></div>
+  <div class="subody">
+    <div id="advMap" class="advmap"></div>
+    <div id="advInfo" class="advinfo"></div>
+    <div class="gorow">
+      <button id="advBack" class="opt" type="button">돌아가기</button>
+      <button id="advGo" class="go" type="button">출발!</button>
+    </div>
+  </div>
+</div>
+
+<div id="garage" class="scr hide">
+  <div class="bar"><h1>🛠 차고</h1><span class="chip">🪙 <b id="gCoin">0</b></span></div>
+  <div class="gcols">
+    <div id="gpv" class="pv gpv"><div id="gName" class="pvname"></div></div>
+    <div class="gside">
+      <div id="gTabs" class="seg gtabs"></div>
+      <div id="gList" class="glist"></div>
+      <div id="gInfo" class="info"></div>
+      <div class="gorow">
+        <button id="gBack" class="opt" type="button">돌아가기</button>
+        <button id="gBuy" class="go" type="button">사기</button>
+      </div>
     </div>
   </div>
 </div>
@@ -91,6 +125,7 @@
     <h2 id="rTitle"></h2>
     <p id="rSub"></p>
     <div id="rRows" class="rows"></div>
+    <div id="rGain" class="gain hide"></div>
     <div class="btns">
       <button id="rQuit" type="button">그만하기</button>
       <button id="rAgain" type="button">다시 달리기</button>
@@ -111,23 +146,48 @@
   </div>
 </div>
 
+<div id="mis" class="ov hide">
+  <div class="card wide">
+    <h2>📋 오늘의 미션</h2>
+    <div id="misList" class="mlist"></div>
+    <p id="misBonus" class="mnote"></p>
+    <div class="btns"><button id="misX" class="main" type="button">알았어요!</button></div>
+  </div>
+</div>
+
+<div id="rec" class="ov hide">
+  <div class="card wide recc">
+    <h2>📖 기록장</h2>
+    <div id="recBody" class="rbody">
+      <div id="recStats" class="rstats"></div>
+      <h3>배지 <small id="recBN"></small></h3>
+      <div id="recBadges" class="badges"></div>
+      <h3>코스 기록 <small>가장 빠른 기록 · 도전 별</small></h3>
+      <div id="recTracks" class="rtracks"></div>
+    </div>
+    <div class="btns"><button id="recX" class="main" type="button">닫기</button></div>
+  </div>
+</div>
+
 <div id="nogl" class="ov hide"><div class="card"><h2>이 기기에서는 입체 화면을 켤 수 없어요</h2><p>다른 브라우저(크롬·사파리)로 열어 보세요.</p></div></div>
 
 <script src="../../shared/home.js" data-pos="tl"></script>
-<script src="js/gl.js?v=2612110100"></script>
-<script src="js/data.js?v=2612110100"></script>
-<script src="js/track.js?v=2612110100"></script>
-<script src="js/kart.js?v=2612110100"></script>
-<script src="js/items.js?v=2612110100"></script>
-<script src="js/ai.js?v=2612110100"></script>
-<script src="js/race.js?v=2612110100"></script>
-<script src="js/models.js?v=2612110100"></script>
-<script src="js/build.js?v=2612110100"></script>
-<script src="js/scene.js?v=2612110100"></script>
-<script src="js/audio.js?v=2612110100"></script>
-<script src="js/input.js?v=2612110100"></script>
-<script src="js/hud.js?v=2612110100"></script>
-<script src="js/ui.js?v=2612110100"></script>
-<script src="js/main.js?v=2612110100"></script>
+<script src="js/gl.js?v=2612111500"></script>
+<script src="js/data.js?v=2612111500"></script>
+<script src="js/track.js?v=2612111500"></script>
+<script src="js/kart.js?v=2612111500"></script>
+<script src="js/items.js?v=2612111500"></script>
+<script src="js/ai.js?v=2612111500"></script>
+<script src="js/race.js?v=2612111500"></script>
+<script src="js/models.js?v=2612111500"></script>
+<script src="js/cos.js?v=2612111500"></script>
+<script src="js/build.js?v=2612111500"></script>
+<script src="js/scene.js?v=2612111500"></script>
+<script src="js/audio.js?v=2612111500"></script>
+<script src="js/input.js?v=2612111500"></script>
+<script src="js/hud.js?v=2612111500"></script>
+<script src="js/ui.js?v=2612111500"></script>
+<script src="js/main.js?v=2612111500"></script>
+<script src="js/meta.js?v=2612111500"></script>
 </body>
 </html>

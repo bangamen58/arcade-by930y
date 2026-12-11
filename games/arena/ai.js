@@ -122,6 +122,22 @@
     if (ai.holdGoal > 0) return;
     var cube, c;
 
+    if (W.mode === 'adv') { // 모험: 상대를 찾아간다(대장은 물러서지 않는다)
+      if (en && !f.boss && hp < 0.3 && en.hp > f.hp) { fleeGoal(W, f, ai, en); ai.holdGoal = 1.2; return; }
+      if (en) { fight(W, f, ai, en, d); return; }
+      cube = nearest(W.cubes, f, 5 * T);
+      if (cube) { setGoal(ai, cube.x, cube.y); return; }
+      var tg = null, td = 1e9;
+      for (var i2 = 0; i2 < W.fighters.length; i2++) {
+        var e2 = W.fighters[i2];
+        if (!e2.alive || e2.team === f.team) continue;
+        var d2 = Math.hypot(e2.x - f.x, e2.y - f.y);
+        if (d2 < td) { td = d2; tg = e2; }
+      }
+      if (tg && (f.team === 0 || W.t > 3 + (f.id % 4) * 2)) { setGoal(ai, tg.x, tg.y); return; }
+      wander(W, f, ai);
+      return;
+    }
     if (W.mode === 'survival') {
       var dc = Math.hypot(f.x - W.cx, f.y - W.cy);
       if (dc > W.fogR - 2.5 * T) { setGoal(ai, W.cx, W.cy); return; }      // 안개를 피해 안쪽으로

@@ -1,12 +1,12 @@
 // 별빛 용사 — 판의 흐름: 시작, 한 걸음씩 돌리기, 레벨 업·상자·멈춤·끝.
 (function () {
   const SW = globalThis.SW, W = SW.W, UI = SW.UI, Save = SW.Save, R = SW.Render, DT = W.DT;
-  const Game = (SW.Game = { state: 'menu', ext: false, cards: null, last: null });
+  const Game = (SW.Game = { state: 'menu', ext: false, cards: null, last: null, mode: 'normal' });
   let acc = 0, last = 0;
 
   SW.hook.sfx = function (n) { if (!Game.ext) SW.Snd.play(n); };
   SW.hook.on = function (ev, a) {
-    if (ev === 'boss') UI.banner('대장 등장!', a, 'warn');
+    if (ev === 'boss') UI.banner(W.mode === 'rush' ? '대장 ' + a.split(' · ')[0] + ' 등장!' : '대장 등장!', W.mode === 'rush' ? a.split(' · ')[1] : a, 'warn');
     else if (ev === 'bossdown') UI.banner(a + ' 퐁!', '보물 상자를 주워요', 'good');
     else if (ev === 'evo') UI.banner('진화! ' + a, '', 'good');
     else if (ev === 'revive') UI.banner('다시 일어났어요!', '', 'good');
@@ -14,9 +14,11 @@
     else if (ev === 'idle') UI.banner('가만히 있으면 번개가 떨어져요!', '빨간 자리에서 얼른 비켜요', 'warn');
   };
 
-  Game.start = function (heroId, stageIdx, seed) {
+  // mode: 'rush' = 대장 연속 도전. 빼면 보통 판.
+  Game.start = function (heroId, stageIdx, seed, mode) {
     Save.data.opt.hero = heroId; Save.data.opt.stage = stageIdx; Save.store();
-    W.reset(heroId, stageIdx, seed);
+    Game.mode = mode === 'rush' ? 'rush' : 'normal';
+    W.reset(heroId, stageIdx, seed, Game.mode);
     Game.state = 'play'; Game.cards = null; acc = 0;
     UI.setSel(heroId, stageIdx);
     UI.showGame(); SW.Input.enable(true);
@@ -25,6 +27,7 @@
   Game.post = function () {
     if (Game.state !== 'play') return;
     if (W.over) { Game.end(); return; }
+    if (W.won && W.mode === 'rush') { Game.end(); return; }
     if (W.won && !W.wonShown) {
       W.wonShown = true; Game.state = 'victory'; SW.Input.enable(false);
       SW.hook.sfx('win'); UI.victory(); return;
@@ -77,9 +80,22 @@
     st.bestTime = Math.max(st.bestTime, Math.floor(W.t)); st.bestKills = Math.max(st.bestKills, W.kills); st.bestLevel = Math.max(st.bestLevel, p.lv);
     st.bestEvoRun = Math.max(st.bestEvoRun, W.evos); st.bestWeapons = Math.max(st.bestWeapons, p.weapons.length);
     if (p.weapons.some(function (w) { return w.lv >= 8; })) st.w8++;
-    if (W.won) st.wins[stage.id] = (st.wins[stage.id] || 0) + 1;
+    if (W.won && W.mode !== 'rush') st.wins[stage.id] = (st.wins[stage.id] || 0) + 1;   // 대장 연속 도전은 무대를 열지 않는다
     st.heroes[p.hero.id] = 1;
     if (W.noHit60) st.noHit = 1;
+    const rush = W.mode === 'rush';
+    let rushBonus = 0, rushRecord = false;
+    if (rush) {
+      st.rushRuns++;
+      if (W.won) {
+        rushBonus = st.rushWins ? SW.RUSH.again : SW.RUSH.clear;
+        st.rushWins++;
+        if (!st.rushBest || W.t < st.rushBest) { st.rushBest = Math.floor(W.t); rushRecord = true; }
+      }
+    }
+    const dailyNew = Save.dailyAdd({ kills: W.kills, boss: W.bossKills, chests: W.chests, evos: W.evos, gold: W.goldK, runs: 1, stars: stars + rushBonus,
+      rush: rush ? 1 : 0, time: rush ? 0 : W.t, lv: p.lv, hero: p.hero.id });
+    d.stars += rushBonus;
     d.stars += stars;
     const newBest = score > d.best;
     if (newBest) d.best = score;
@@ -93,7 +109,8 @@
       const def = SW.WEAPONS[w.id];
       return { name: w.evo ? SW.EVOS[def.evo].name : def.name, icon: w.evo ? def.evo : w.id, dealt: w.dealt };
     }).sort(function (a, b) { return b.dealt - a.dealt; });
-    Game.last = { won: W.won, time: W.t, kills: W.kills, level: p.lv, stars: stars, score: score, best: d.best, newBest: newBest, weapons: weapons, quests: quests, opened: opened };
+    Game.last = { won: W.won, time: W.t, kills: W.kills, level: p.lv, stars: stars + rushBonus, score: score, best: d.best, newBest: newBest, weapons: weapons, quests: quests, opened: opened,
+      rush: rush, bosses: W.bossKills, rushRecord: rushRecord, daily: dailyNew };
     SW.hook.sfx(W.won ? 'win' : 'lose');
     UI.result(Game.last);
   };

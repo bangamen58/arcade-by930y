@@ -37,8 +37,10 @@
   function xpNext(l) { return Math.floor(5 + 4 * (l - 1) + 0.25 * Math.pow(l - 1, 1.9)); }
 
   // ---- 시작 ----
-  W.reset = function (heroId, stageIdx, seed) {
+  // mode: 'rush' 이면 대장 연속 도전(대장 다섯을 차례로), 아니면 보통 판.
+  W.reset = function (heroId, stageIdx, seed, mode) {
     W.seed = (seed >>> 0) || ((Math.random() * 4294967296) >>> 0) || 1; rs = W.seed;
+    W.mode = mode === 'rush' ? 'rush' : 'normal'; W.rk = 0; W.rrest = 3; W.goldK = 0;
     W.t = 0; W.stageIdx = stageIdx; W.stage = SW.STAGES[stageIdx];
     W.enN = W.pjN = W.ebN = W.gmN = W.fxN = W.nmN = W.znN = W.vfN = 0;
     W.pk.length = 0; W.bosses.length = 0;
@@ -52,7 +54,10 @@
       might: 1, cdMul: 1, area: 1, spdMul: 1, dur: 1, pspd: 1, amount: 0, magnet: 60, armor: 0, regen: 0, luck: 1, growth: 1, greed: 1, crit: 0.05, healAcc: 0 };
     W.recalc(); W.p.hp = W.p.maxHp;
     W.addWeapon(h.w);
+    if (W.mode === 'rush') giveLv(SW.RUSH.startLv - 1);
   };
+  // 경험 조각 없이 레벨을 바로 올려 카드를 고르게 한다 (대장 연속 도전).
+  function giveLv(n) { const p = W.p; for (let i = 0; i < n; i++) { p.lv++; p.next = xpNext(p.lv); W.pendingLv++; } }
   W.plv = function (id) { const a = W.p.passives; for (let i = 0; i < a.length; i++) if (a[i].id === id) return a[i].lv; return 0; };
   W.findW = function (id) { const a = W.p.weapons; for (let i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; };
   W.recalc = function () {
@@ -173,7 +178,7 @@
   }
   const SP = { x: 0, y: 0 };
   function hpMul() {
-    const min = W.t / 60;
+    const min = W.mode === 'rush' ? SW.RUSH.wave[Math.min(W.rk, SW.RUSH.n) - 1] || 0 : W.t / 60;
     let m = W.stage.hp * (1 + 0.1 * min + 0.012 * min * min);
     if (min > 15) m *= 1 + (min - 15) * 0.3;
     return m;
@@ -256,7 +261,7 @@
     const cx = SW.Save.data.codex.en; cx[d.id] = (cx[d.id] || 0) + 1;
     bits(e.x, e.y, e.boss ? 24 : e.elite ? 10 : (W.fxN < 180 ? 4 : 2), (e.uid % 5));
     sfx('pop');
-    if (d.id === 'gold') { for (let i = 0; i < 8; i++) pickup('coin', e.x + (rnd() - 0.5) * 50, e.y + (rnd() - 0.5) * 50, 5); gem(e.x, e.y, e.xp); return; }
+    if (d.id === 'gold') { W.goldK++; for (let i = 0; i < 8; i++) pickup('coin', e.x + (rnd() - 0.5) * 50, e.y + (rnd() - 0.5) * 50, 5); gem(e.x, e.y, e.xp); return; }
     gem(e.x, e.y, e.xp * (e.elite ? 10 : 1));
     if (d.split) for (let i = 0; i < 3; i++) W.spawn(d.split, e.x + (rnd() - 0.5) * 24, e.y + (rnd() - 0.5) * 24);
     if (e.boss) {
@@ -265,6 +270,7 @@
       pickup('chest', e.x, e.y); pickup('coin', e.x + 30, e.y, 25); pickup('heart', e.x - 30, e.y);
       W.shake = 0.4; vfx(0, e.x, e.y, 160, 0.5, 0, 1);
       SW.hook.on('bossdown', d.name);
+      if (W.mode === 'rush') { giveLv(SW.RUSH.bonusLv); W.rrest = W.rk >= SW.RUSH.n ? 3 : SW.RUSH.rest; }
       return;
     }
     if (e.elite) { pickup('chest', e.x, e.y); return; }
@@ -333,7 +339,7 @@
   };
   function addXp(v) {
     const p = W.p;
-    p.xp += v * p.growth;
+    p.xp += v * p.growth * (W.mode === 'rush' ? SW.RUSH.growth : 1);
     while (p.xp >= p.next) { p.xp -= p.next; p.lv++; p.next = xpNext(p.lv); W.pendingLv++; }
   }
   W.addXp = addXp;
@@ -344,18 +350,32 @@
     for (let i = 0; i < wv.mix.length; i++) { r -= wv.mix[i][1]; if (r < 0) return wv.mix[i][0]; }
     return wv.mix[0][0];
   }
-  function curWave() { const w = W.stage.waves; return w[Math.min(w.length - 1, (W.t / 60) | 0)]; }
-  function spawnBoss(slot) {
+  function curWave() {
+    const w = W.stage.waves;
+    if (W.mode === 'rush') return w[SW.RUSH.wave[Math.max(0, Math.min(W.rk, SW.RUSH.n) - 1)]];
+    return w[Math.min(w.length - 1, (W.t / 60) | 0)];
+  }
+  // 대장 연속 도전: 대장이 없으면 잠깐 쉬었다가 다음 대장. 다섯을 다 물리치면 이긴다.
+  function rushStep(dt) {
+    if (W.bosses.length) return;
+    W.rrest -= dt;
+    if (W.rrest > 0) return;
+    if (W.rk >= SW.RUSH.n) { W.won = true; return; }
+    spawnBoss(W.rk, SW.RUSH.hp[W.rk]);
+    W.rk++;
+  }
+  function spawnBoss(slot, hpK) {
     const id = W.stage.boss[slot % 5];
     spawnPos(SP, 20);
     const e = W.spawn(id, SP.x, SP.y);
     if (!e) return;
     let hp = SW.BOSS_HP[Math.min(4, slot)] * W.stage.hp;
     if (slot > 4) hp *= Math.pow(1.5, slot - 4);
+    if (hpK) { hp *= hpK; e.dmg *= SW.RUSH.dmg; }
     e.boss = true; e.hp = e.mhp = hp; e.t1 = 1.5; e.st = 0; e.slot = slot; e.xp = e.d.xp;
     W.bosses.push(e);
     sfx('boss');
-    SW.hook.on('boss', e.d.name);
+    SW.hook.on('boss', W.mode === 'rush' ? (slot + 1) + '/' + SW.RUSH.n + ' · ' + e.d.name : e.d.name);
   }
   function spawnElite() {
     const wv = curWave();
@@ -462,7 +482,7 @@
     const p = W.p, st = W.stage;
     const t0 = W.t; W.t += dt;
     if (t0 < 60 && W.t >= 60 && W.hitCount === 0) W.noHit60 = true;
-    if (t0 < 900 && W.t >= 900) W.won = true;
+    if (t0 < 900 && W.t >= 900 && W.mode !== 'rush') W.won = true;
 
     // 용사
     let ix = W.inX, iy = W.inY, l = Math.hypot(ix, iy);
@@ -494,8 +514,9 @@
     if (p.healAcc >= 1) { const h = Math.floor(p.healAcc); p.healAcc -= h; p.hp = Math.min(p.maxHp, p.hp + h); }
 
     // 등장
-    while (W.evIdx < SW.EVENTS.length && W.t >= SW.EVENTS[W.evIdx][0]) doEvent(SW.EVENTS[W.evIdx++]);
-    if (W.t >= 900) {
+    if (W.mode === 'rush') rushStep(dt);
+    else while (W.evIdx < SW.EVENTS.length && W.t >= SW.EVENTS[W.evIdx][0]) doEvent(SW.EVENTS[W.evIdx++]);
+    if (W.t >= 900 && W.mode !== 'rush') {
       W.endT -= dt;
       if (W.endT <= 0) {
         W.endT = 30; W.endN++;
@@ -505,7 +526,8 @@
     }
     const wv = curWave();
     let rate = wv.rate * (st.rate || 1), cap = wv.cap;
-    if (W.t > 900) { rate *= 1 + (W.t - 900) / 300; cap = 460; }
+    if (W.mode === 'rush') { rate *= SW.RUSH.rate; cap = Math.round(cap * 0.7); }
+    else if (W.t > 900) { rate *= 1 + (W.t - 900) / 300; cap = 460; }
     if (W.enN < cap * 0.35) rate *= 1.6;
     W.spawnAcc += rate * dt;
     while (W.spawnAcc >= 1) {
@@ -839,9 +861,11 @@
 
   // 판이 끝났을 때 점수와 별.
   W.score = function () {
+    if (W.mode === 'rush') return Math.floor((W.kills * 3 + W.bossKills * 800 + (W.won ? 3000 + Math.max(0, 600 - W.t) * 10 : 0)) * W.stage.star);
     return Math.floor((W.t * 10 + W.kills * 3 + W.bossKills * 800 + (W.won ? 5000 : 0)) * W.stage.star);
   };
   W.starsEarned = function () {
+    if (W.mode === 'rush') return Math.floor((W.coins * 0.25 + W.bossKills * 30 + (W.won ? 80 : 0)) * W.p.greed * W.stage.star);
     return Math.floor((W.coins + W.t / 6 + W.bossKills * 25 + (W.won ? 150 : 0)) * W.p.greed * W.stage.star);
   };
 })();
