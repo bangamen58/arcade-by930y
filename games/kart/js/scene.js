@@ -187,6 +187,13 @@
     var sq = k.spin > 0 ? 1 + Math.sin(k.spinA) * 0.06 : 1;
     var ld = v.land > 0 ? Math.sin(v.land / 0.28 * Math.PI) : 0, kk = v.kick > 0 ? Math.sin(v.kick / 0.3 * Math.PI) : 0, sy = (1 - ld * 0.2) / sq;
     M.trs(km, k.x, k.y + hop + bob, k.z, yaw, v.pitch, -k.steer * 0.1 - v.dv * 0.14, sq * (1 + ld * 0.12 - kk * 0.06), sy, sq * (1 + kk * 0.16));
+    var aim = K.AI && K.AI.of(k.ch);
+    if (aim) {
+      drawOut(aim, km, opt);
+      if (k.wings > 0) { M.trs(tm, 0, 1.0, -0.3, 0, 0, Math.sin(t * 16) * 0.25, 1.7); M.mul(wm, km, tm); G.draw(meshes.i_wings, wm); }
+      if (k.slow > 0) { M.trs(wm, k.x, k.y + 3 + Math.sin(t * 5) * 0.1, k.z, t, 0, 0, 1.3); G.draw(meshes.i_cloud, wm); }
+      return;
+    }
     var wm0 = S.wheelMesh(k.wheel);
     drawOut(S.kartMesh(k.ch, k.body, k.cos && k.cos.paint), km, opt);
     if (k.cos && k.cos.flag) { drawOut(S.flagMesh(k.cos.flag), km, opt); }
@@ -286,6 +293,8 @@
     G.begin(penv);
     if (withPed) G.draw(meshes.ped, null);
     if (cfg.mesh) { M.trs(km, 0, cfg.y || 0, 0, t, cfg.pitch || 0, 0, cfg.s || 1); if (cfg.outline) drawOut(cfg.mesh, km); else G.draw(cfg.mesh, km); return; }
+    var aim = K.AI && K.AI.of(cfg.ch);
+    if (aim) { M.trs(km, 0, Math.abs(Math.sin(t * 4)) * 0.03, 0, t, 0, Math.sin(t * 2.1) * 0.03, 1); drawOut(aim, km); return; }
     M.trs(km, 0, 0, 0, t, 0, 0, 1); drawOut(S.kartMesh(cfg.ch, cfg.body, cfg.cos && cfg.cos.paint), km);
     if (cfg.cos && cfg.cos.flag) drawOut(S.flagMesh(cfg.cos.flag), km);
     var wm0 = S.wheelMesh(cfg.wheel);

@@ -150,6 +150,13 @@
   var PVS = 'attribute vec3 aP;attribute vec2 aU;attribute vec4 aC;uniform mat4 uVP;varying vec2 vU;varying vec4 vC;void main(){vU=aU;vC=aC;gl_Position=uVP*vec4(aP,1.);}';
   var PFS = 'precision mediump float;varying vec2 vU;varying vec4 vC;void main(){float d=length(vU);float a=smoothstep(1.,.55,d)*vC.a;if(a<.004)discard;gl_FragColor=vec4(vC.rgb,a);}';
 
+  // 그림 무늬가 입혀진 모델(밖에서 만든 3D 모델). 무늬에 빛이 이미 그려져 있어 빛은 살짝만 더한다.
+  var TVS = 'attribute vec3 aP,aN;attribute vec2 aU;uniform mat4 uVP,uM;uniform vec3 uL;uniform vec4 uLit;uniform vec2 uFog;uniform float uOut;varying vec2 vU;varying float vL,vF;' +
+    'void main(){vec4 w=uM*vec4(aP+aN*uOut,1.);vec3 n=normalize(mat3(uM)*aN+vec3(0.,1e-6,0.));float d=dot(n,uL)*.5+.5;' +
+    'vL=uLit.x>.99&&uLit.y<.01?1.:.8+.3*d*d+max(n.y,0.)*.04;vU=aU;gl_Position=uVP*w;vF=clamp((gl_Position.w-uFog.x)/(uFog.y-uFog.x),0.,1.)*uLit.w;}';
+  var TFS = 'precision mediump float;uniform sampler2D uTex;uniform vec3 uFogC,uTint,uAdd;uniform float uA,uFlat;varying vec2 vU;varying float vL,vF;' +
+    'void main(){vec3 c=uFlat>.5?uTint:texture2D(uTex,vU).rgb*vL*uTint+uAdd;gl_FragColor=vec4(mix(c,uFogC,vF),uA);}';
+
   function prog(gl, vs, fs, attrs) {
     function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
     var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
@@ -167,6 +174,7 @@
     G.gl = gl; G.canvas = canvas;
     G.main = prog(gl, VS, FS, ['aP', 'aN', 'aC']);
     G.part = prog(gl, PVS, PFS, ['aP', 'aU', 'aC']);
+    G.texp = prog(gl, TVS, TFS, ['aP', 'aN', 'aU']);
     G.pbuf = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
     G.ok = true; G.cur = null;
@@ -178,6 +186,35 @@
     return { b: b, n: arr.length / 9 };
   };
   G.free = function (m) { if (m && m.b) { G.gl.deleteBuffer(m.b); m.b = null; } };
+  // 무늬 모델: v = [x,y,z, nx,ny,nz, u,v] 줄줄이, ix = 삼각형 꼭짓점 번호, img = 무늬 그림(가로세로 2의 거듭제곱)
+  G.tmesh = function (v, ix, img) {
+    var gl = G.gl, b = gl.createBuffer(), e = gl.createBuffer(), t = gl.createTexture();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    var ext = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    return { b: b, e: e, tex: t, n: ix.length, t: true };
+  };
+  function drawT(m, mat, o) {
+    var gl = G.gl, p = G.texp, u = p.u, e = G.env;
+    gl.useProgram(p.p);
+    gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uL, e.light); gl.uniform3fv(u.uFogC, e.fogC); gl.uniform2fv(u.uFog, e.fog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.e);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(u.uTex, 0);
+    gl.uniformMatrix4fv(u.uM, false, mat || ID);
+    gl.uniform3fv(u.uTint, o.tint || G.W3); gl.uniform3fv(u.uAdd, o.add || G.Z3);
+    gl.uniform4f(u.uLit, o.flat ? 1 : e.amb, o.flat ? 0 : e.dif, 1, o.nofog ? 0 : 1);
+    gl.uniform1f(u.uFlat, o.flat && o.out ? 1 : 0);
+    gl.uniform1f(u.uA, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(u.uOut, o.out || 0);
+    gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+    gl.useProgram(G.main.p);
+  }
   var ID = M.ident();
   // 한 장면을 그리기 시작한다. env = {vp, light[3], amb, dif, fogC[3], fog[near,far]}
   G.begin = function (env) {
@@ -191,6 +228,7 @@
   // o: {tint, alpha, add, nofog, flat(빛 없이)}
   G.draw = function (m, mat, o) {
     if (!m || !m.n) return;
+    if (m.t) { drawT(m, mat, o || G.NO); return; }
     var gl = G.gl, u = G.main.u, e = G.env; o = o || G.NO;
     gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);

@@ -84,6 +84,11 @@
     H.init();
     if (!S.init(cv)) { document.getElementById('nogl').classList.remove('hide'); return; }
     H.makeThumbs();
+    // 밖에서 만든 3D 모델이 오면 얼굴 그림을 다시 그려 화면의 옛 그림을 바꾼다.
+    if (K.AI) K.AI.start(function () {
+      var old = H.thumbs.ch.slice(); H.makeThumbs();
+      Array.prototype.forEach.call(document.querySelectorAll('img'), function (im) { var i = old.indexOf(im.getAttribute('src')); if (i >= 0) im.src = H.thumbs.ch[i]; });
+    });
     I.bind(document.getElementById('zone'), document.getElementById('bDL'), document.getElementById('bDR'), document.getElementById('bItem'));
     ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { A.unlock(); }, { passive: true }); });
     K.initUI();

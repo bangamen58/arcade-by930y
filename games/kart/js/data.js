@@ -5,10 +5,10 @@
 
   // 능력치 [속도, 가속, 핸들, 무게] 1~5
   K.CHARS = [
-    { id: 'mongi', name: '몽이', kind: 'dog', col: '#f0a850', col2: '#fff3dc', st: [3, 3, 3, 3], say: '뭐든 골고루 잘하는 강아지' },
-    { id: 'tori', name: '토리', kind: 'squirrel', col: '#c8703a', col2: '#ffe2c0', st: [2, 5, 3, 2], say: '출발이 번개 같은 다람쥐' },
+    { id: 'mongi', name: '몽이', kind: 'dog', ai: 'puppy', col: '#f0a850', col2: '#fff3dc', st: [3, 3, 3, 3], say: '뭐든 골고루 잘하는 강아지' },
+    { id: 'tori', name: '토리', kind: 'squirrel', ai: 'bunny', col: '#c8703a', col2: '#ffe2c0', st: [2, 5, 3, 2], say: '출발이 번개 같은 토끼' },
     { id: 'mungchi', name: '뭉치', kind: 'bear', col: '#8b5a3c', col2: '#e8c9a0', st: [5, 2, 2, 4], say: '무겁고 빠른 곰' },
-    { id: 'ppiyak', name: '삐약이', kind: 'chick', col: '#ffd84a', col2: '#ff9a3a', st: [2, 4, 5, 1], say: '가볍고 잘 도는 병아리' },
+    { id: 'ppiyak', name: '삐약이', kind: 'chick', ai: 'chick', col: '#ffd84a', col2: '#ff9a3a', st: [2, 4, 5, 1], say: '가볍고 잘 도는 병아리' },
     { id: 'nyang', name: '냥냥', kind: 'cat', col: '#9aa8d0', col2: '#ffffff', st: [4, 3, 4, 2], say: '날쌘 고양이' },
     { id: 'gaegul', name: '개굴', kind: 'frog', col: '#62c048', col2: '#eaffc0', st: [3, 4, 4, 2], say: '폴짝폴짝 개구리' },
     { id: 'kkang', name: '깡통이', kind: 'robot', col: '#b4c2d2', col2: '#ffcf3a', st: [4, 2, 3, 5], say: '튼튼한 깡통 로봇', need: 3 },
