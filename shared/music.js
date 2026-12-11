@@ -22,7 +22,7 @@
     night:  { bpm: 138, root: 185, w: 'sawtooth', dr: 2, lead: [0, 0, -1, 7, -1, 5, 3, -1, 0, 0, -1, 10, -1, 8, 7, -1, 3, 3, -1, 10, -1, 8, 7, -1, 5, 7, 8, 10, 12, -1, 7, -1], ch: [[0, 1], [5, 1], [8, 0], [7, 0]] }
   };
   var MAP = { home: 'home', bubble: 'play', balloon: 'play', peek: 'bounce', jump: 'bounce', merge: 'soft', match: 'soft', memory: 'calm', slide: 'calm', follow: 'calm',
-    '2048': 'soft', breakout: 'play', runner: 'bounce', snake: 'play', arena: 'action', blocks: 'wander', obby: 'bounce', village: 'march', swarm: 'night' };
+    '2048': 'soft', breakout: 'play', runner: 'bounce', snake: 'play', arena: 'action', blocks: 'wander', obby: 'bounce', village: 'march', swarm: 'night', slope: 'bounce' };
   var tu = T[MAP[id] || 'soft'];
 
   // 게임마다 소리 끄는 자리가 달라서, 그 값을 그때그때 읽는다.
@@ -32,6 +32,7 @@
       if (id === 'village') return !!(window.V && V.S && !V.S.snd);
       if (id === 'swarm') return !!(window.SW && SW.Save && SW.Save.data && SW.Save.data.opt && !SW.Save.data.opt.snd);
       if (id === 'obby') return !!(window.JC && JC.save && JC.save.mute);
+      if (id === 'slope') return !!(window.SL && SL.save && SL.save.mute);
     } catch (e) {}
     return false;
   }

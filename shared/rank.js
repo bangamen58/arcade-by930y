@@ -16,6 +16,7 @@
     { id: 'village', name: '꼬마 왕국', emoji: '🏰', unit: '트로피', read: function () { return null; } },
     { id: 'swarm', name: '별빛 용사', emoji: '🌟', unit: '점', read: function () { return null; } },
     { id: 'kart', name: '꼬마 카트', emoji: '🏎️', unit: '트로피', read: function () { return null; } },
+    { id: 'slope', name: '구슬 언덕', emoji: '🔮', unit: 'm', read: function () { var s = json('mini-arcade:slope:save'); return s && s.best > 0 ? s.best : null; } },
     { id: 'bubble', name: '방울 슈팅', emoji: '🐱', unit: '점', read: kit('bubble') },
     { id: '2048', name: '숫자 합치기', emoji: '🔢', unit: '점', read: function () { var v = Number(localStorage.getItem('bestScore')); return v > 0 ? v : null; } },
     { id: 'memory', name: '카드 짝 맞추기', emoji: '🃏', unit: '번', lower: true, read: kit('memory') },
