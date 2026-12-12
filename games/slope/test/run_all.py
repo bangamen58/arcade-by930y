@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 구슬 언덕 시험: 화면 크기별 첫 화면, 자동 운전으로 길이 늘 이어지는지(하트를 잃지 않는지), 동네별 경기 화면.
+# 펭귄 미끄럼 시험: 화면 크기별 첫 화면, 자동 운전으로 길이 늘 이어지는지(하트를 잃지 않는지), 동네별 경기 화면.
 # 실행: PYTHONIOENCODING=utf-8 python games/slope/test/run_all.py   (localhost:8790 에 오락실이 떠 있어야 한다)
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -40,12 +40,14 @@ with sync_playwright() as pw:
             # 자동 운전: 하트를 잃지 않고 멀리 간다
             res = p.evaluate("""() => { SL.go(); SL.auto = true; var st = SL.st, lost = 0, h = 3, t = 0;
                 while (t < 150 && st.mode !== 'over') { SL.step(1/120); t += 1/120; if (st.hearts < h) { lost++; h = st.hearts; } }
-                return { z: Math.floor(st.z), hearts: st.hearts, lost: lost, mode: st.mode, stars: st.stars }; }""")
-            print("       auto run", res); ok(res["z"] > 2500 and res["lost"] <= 2, "auto run goes far without falling")
+                return { z: Math.floor(st.z), hearts: st.hearts, lost: lost, mode: st.mode, fish: st.fish, combo: st.best }; }""")
+            print("       auto run", res); ok(res["z"] > 2200 and res["lost"] <= 1, "auto run goes far without falling")
             for k, zz in enumerate([30, 430, 830, 1230, 1630]):
                 p.evaluate("""(zz) => { SL.go(); SL.auto = true; var st = SL.st; while (st.z < zz && st.mode !== 'over') SL.step(1/120); }""", zz)
                 p.wait_for_timeout(500); p.screenshot(path=os.path.join(SHOTS, "play_th%d.png" % k))
             p.evaluate("() => { SL.auto = false; }")
+            p.evaluate("() => { document.getElementById('bSkins').click(); }"); p.wait_for_timeout(300)
+            p.screenshot(path=os.path.join(SHOTS, "skins.png"))
         ok(not errs, v + " no errors " + str(errs[:3]))
         ctx.close()
     b.close()

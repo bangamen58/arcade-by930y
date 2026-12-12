@@ -2,7 +2,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; over
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   font-family: system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #fff; }
 /* 하늘: 동네마다 색이 바뀐다(게임이 --sky0, --sky1 을 바꾼다). 가운데 아래는 안개 색과 같다. */
-body { --sky0: #ff9fcf; --sky1: #ffe3f1; background: linear-gradient(180deg, var(--sky0) 0%, var(--sky1) 52%, var(--sky1) 100%); transition: background .2s; }
+body { --sky0: #6ec3ff; --sky1: #e6f6ff; background: linear-gradient(180deg, var(--sky0) 0%, var(--sky1) 52%, var(--sky1) 100%); transition: background .2s; }
 #cv { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); display: block; z-index: 0; pointer-events: none; }
 #zone { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); z-index: 2; touch-action: none; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; padding: 0; }
@@ -24,6 +24,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .ib { width: 44px; height: 44px; border-radius: 22px; background: rgba(255, 255, 255, .85); color: #333; font-size: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 30px; font-weight: 900; opacity: 0; transform: scale(.8); transition: opacity .3s, transform .3s; text-shadow: 0 3px 0 rgba(0,0,0,.25), 0 0 18px rgba(255,255,255,.6); }
 .banner.on { opacity: 1; transform: scale(1); }
+.pop { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 22px; font-weight: 900; opacity: 0; text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+.pop.on { animation: popUp 1.2s ease-out forwards; }
+@keyframes popUp { 0% { opacity: 0; transform: translateY(12px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.08); } 75% { opacity: 1; transform: translateY(-8px) scale(1); } 100% { opacity: 0; transform: translateY(-20px); } }
+.combo { position: absolute; right: calc(62px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); background: linear-gradient(180deg, #ffd84d, #ff9f1c); color: #5a3000; border-radius: 16px; padding: 5px 12px; font-weight: 900; font-size: 16px; box-shadow: 0 2px 0 #d97a00; }
+.combo.bounce { animation: cb .25s ease-out; }
+@keyframes cb { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .arrows { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; padding: 0 calc(18px + env(safe-area-inset-left, 0px)); opacity: .45; font-size: 34px; transition: opacity 1s; }
 .arrows.fade { opacity: 0; }
 .arrows i { font-style: normal; width: 64px; height: 64px; line-height: 64px; text-align: center; border-radius: 32px; background: rgba(255,255,255,.35); }
@@ -36,10 +42,10 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .card { background: rgba(255, 255, 255, .94); color: #3a3460; border-radius: 26px; padding: 16px 18px; width: 100%; max-width: 380px; max-height: 100%; box-sizing: border-box; overflow: auto;
   box-shadow: 0 10px 30px rgba(60, 20, 80, .25); text-align: center; display: flex; flex-direction: column; gap: 10px; }
 .card.wide { max-width: 640px; }
-.card h1 { margin: 0; font-size: 34px; font-weight: 900; color: #ff5fa2; text-shadow: 0 3px 0 #ffd6e8; letter-spacing: 2px; }
+.card h1 { margin: 0; font-size: 34px; font-weight: 900; color: #2f8fff; text-shadow: 0 3px 0 #d6ecff; letter-spacing: 2px; }
 .card h2 { margin: 0; font-size: 22px; font-weight: 900; }
 .sub { margin: -4px 0 0; font-size: 14px; font-weight: 700; opacity: .7; }
-.pv { height: 150px; flex: none; border-radius: 18px; background: radial-gradient(ellipse at 50% 75%, #fff, #ffe9f4 70%); position: relative; }
+.pv { height: 150px; flex: none; border-radius: 18px; background: radial-gradient(ellipse at 50% 75%, #fff, #dff2ff 70%); position: relative; }
 .pv img { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; }
 .rec { display: flex; justify-content: center; gap: 18px; font-weight: 800; font-size: 16px; }
 .go { height: 56px; border-radius: 18px; background: linear-gradient(180deg, #ffd84d, #ffb52e); color: #5a3a00; font-size: 24px; font-weight: 900; box-shadow: 0 4px 0 #d98a00; flex: none; }
@@ -49,11 +55,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .sb { flex: 1; height: 46px; border-radius: 14px; background: #efeaff; color: #4a3f8a; font-size: 15px; font-weight: 800; }
 .sb.ic { flex: none; width: 46px; font-size: 19px; }
 .sb.wide { flex: none; width: 100%; }
-.big { font-size: 22px; font-weight: 900; color: #ff5fa2; }
+.big { font-size: 22px; font-weight: 900; color: #2f8fff; }
 .big b { font-size: 52px; }
 .info { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.6; white-space: pre-line; }
 .how { margin: 0; padding: 0 0 0 4px; list-style: none; text-align: left; font-size: 15px; line-height: 1.5; font-weight: 600; display: flex; flex-direction: column; gap: 8px; }
-.how li::before { content: "•"; color: #ff5fa2; font-weight: 900; margin-right: 6px; }
+.how li::before { content: "•"; color: #2f8fff; font-weight: 900; margin-right: 6px; }
 .skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .sk { position: relative; border-radius: 16px; background: #f4f0ff; padding: 4px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .sk img { width: 84px; height: 84px; }
@@ -78,4 +84,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   .sub { display: none; }
   .pv { height: 70px; }
   .pv img { width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+}
+
+@media (max-width: 560px) {
+  .dist { top: calc(58px + env(safe-area-inset-top, 0px)); }
+  .dist b { font-size: 34px; }
+  .besttag { top: calc(102px + env(safe-area-inset-top, 0px)); }
+  .combo { top: calc(64px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+  .hearts { font-size: 19px; }
 }
