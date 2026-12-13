@@ -656,11 +656,12 @@
       pose.rot = clamp(-st.vx * 0.045, -0.42, 0.42);
       // 꺾는 쪽 반대 날개를 들어 균형을 잡는다
       pose.fl = fb + (st.steer < 0 ? 0.55 : 0); pose.fr = fb + (st.steer > 0 ? 0.55 : 0);
-      pose.sx = 1; pose.sy = air ? 1.05 : 1 + Math.sin(tt * 14) * 0.018; pose.front = false; pose.a = 1;
-      if (st.spin > 0 && st.mode === 'play') { var sa = Math.cos(Math.PI * 2 * (1 - st.spin / AIR)); pose.sx = Math.abs(sa) < 0.15 ? 0.15 : Math.abs(sa); pose.front = sa < 0; }   // 점프대에서 한 바퀴
+      pose.sx = 1; pose.sy = air ? 1.05 : 1 + Math.sin(tt * 14) * 0.018; pose.view = 0; pose.a = 1;
+      // 점프대에서 한 바퀴: 뒷모습→옆모습→앞모습→옆모습 그림을 차례로 바꿔 끼우고, 바뀌는 순간 살짝 좁혀 도는 느낌을 낸다
+      if (st.spin > 0 && (st.mode === 'play' || st.mode === 'demo')) { var sa = Math.PI * 2 * (1 - st.spin / AIR); pose.view = [0, 2, 1, 3][Math.round(sa / (Math.PI / 2)) % 4]; pose.sx = 0.8 + 0.2 * Math.abs(Math.cos(sa * 2)); }
       if (st.mode === 'crash') { pose.rot = st.tumble * 11; pose.fl = pose.fr = 1.2; }
       if (st.mode === 'ready') { pose.rot = Math.sin(tt * 6) * 0.05; pose.fl = pose.fr = 0.15; }
-      if (st.mode === 'fin') { pose.front = true; pose.rot = Math.sin(tt * 5) * 0.06; pose.fl = pose.fr = 1.9 + Math.sin(tt * 12) * 0.45; }   // 만세!
+      if (st.mode === 'fin') { pose.view = 1; pose.rot = Math.sin(tt * 5) * 0.06; pose.fl = pose.fr = 1.9 + Math.sin(tt * 12) * 0.45; }   // 만세!
       if (st.mode === 'fall') pose.a = clamp(1 - (floorY(st.z) - (st.y - R)) * 0.9, 0, 1);   // 틈에 빠지면 사라진다
       pose.x = st.x; pose.y = st.y - R; pose.z = st.z;
     }
@@ -700,7 +701,7 @@
     project(pose.x, pose.y, pose.z, w, h, pp0); project(pose.x, pose.y + 1, pose.z, w, h, pp1);
     if (pp0[2] < 0.3) return;
     var U = Math.abs(pp0[1] - pp1[1]), sc = U * 1.2 / PENG.H;
-    PENG.draw(pctx, sprOf(save.skin), pp0[0], pp0[1], sc, pose.rot, pose.fl, pose.fr, pose.front, pose.sx, pose.sy, pose.a);
+    PENG.draw(pctx, sprOf(save.skin), pp0[0], pp0[1], sc, pose.rot, pose.fl, pose.fr, pose.view, pose.sx, pose.sy, pose.a);
   }
 
   // ---------- 창 ----------

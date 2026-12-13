@@ -109,6 +109,44 @@
     return s;
   }
   var WING = 'M30 6 C 52 10 60 62 46 106 C 40 118 24 116 20 104 C 10 70 8 22 30 6z';
+  // 옆모습(오른쪽을 본다). 점프대에서 한 바퀴 돌 때 뒤→옆→앞→옆 순서로 바꿔 끼워 입체감을 낸다.
+  function sideBody(o) {
+    var s = '', st = o.ski || '#ff6f9a', bk = o.back || '#2b3560';
+    s += '<rect x="34" y="342" width="236" height="15" rx="7.5" fill="url(#sk)"/><path d="M262 350 q24 0 28 -20" stroke="' + shade(st, 0.1) + '" stroke-width="15" fill="none" stroke-linecap="round"/>';
+    s += '<ellipse cx="168" cy="338" rx="32" ry="10" fill="url(#be)"/>';
+    s += '<path d="M90 296 L 60 322 L 100 320z" fill="' + shade(bk, -0.3) + '"/>';
+    s += '<path d="M150 46 C 206 46 230 108 226 176 C 224 228 238 268 224 304 C 210 334 182 340 150 340 C 110 340 82 322 78 282 C 74 242 86 212 88 172 C 90 102 104 46 150 46z" fill="url(#bk)"/>';
+    s += '<path d="M194 150 C 228 172 238 240 222 300 C 208 330 178 338 150 336 C 188 300 194 222 176 172z" fill="url(#wh)"/>';
+    if (o.yel) s += '<ellipse cx="184" cy="190" rx="16" ry="26" fill="' + o.yel + '" transform="rotate(12 184 190)"/>';
+    s += '<path d="M168 92 C 212 84 234 122 226 160 C 216 188 186 192 170 178 C 158 150 158 110 168 92z" fill="url(#wh)"/>';
+    if (o.glasses) {
+      s += '<path d="M182 116 C 196 108 222 110 224 124 C 226 142 210 148 196 146 C 184 144 178 130 182 116z" fill="#1d2140"/>' +
+        '<path d="M182 122 L 140 118" stroke="#1d2140" stroke-width="6" stroke-linecap="round"/><path d="M194 124 l16 -5" stroke="#8fd8ff" stroke-width="4" stroke-linecap="round" opacity=".8"/>';
+    } else {
+      s += '<ellipse cx="202" cy="128" rx="11" ry="16" fill="url(#ey)"/><circle cx="206" cy="121" r="4.5" fill="#fff"/><circle cx="199" cy="135" r="2.2" fill="#fff" opacity=".9"/>';
+    }
+    s += '<ellipse cx="210" cy="160" rx="11" ry="7" fill="#ff8fb0" opacity=".7"/>';
+    s += '<path d="M220 138 C 242 140 256 148 256 153 C 244 160 228 160 220 156z" fill="url(#be)"/>';
+    if (o.scarf) {
+      var c = o.scarf, d = shade(c, -0.18);
+      s += '<path d="M96 210 C 70 218 50 230 36 228 L 42 246 C 62 246 84 232 102 224z" fill="' + d + '"/>' +
+        '<path d="M88 200 C 130 214 182 214 226 196 L 228 218 C 182 236 130 236 88 222z" fill="' + c + '"/>';
+    }
+    // 가까운 쪽 날개
+    s += '<g transform="translate(132 196) rotate(14) translate(-30 -10)"><path d="' + WING + '" fill="' + shade(bk, -0.2) + '"/><path d="M28 18 C 20 40 20 70 26 96" stroke="#ffffff" stroke-opacity=".18" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
+    if (o.hat) {
+      var cuff = o.pom || '#ffffff';
+      s += '<path d="M96 100 C 98 30 218 30 220 100 C 184 88 132 88 96 100z" fill="' + o.hat + '"/>' +
+        '<path d="M90 100 C 130 84 192 84 224 98 L 222 118 C 192 104 130 104 92 118z" fill="' + cuff + '"/><circle cx="142" cy="30" r="18" fill="' + cuff + '"/>';
+    } else if (o.crown) {
+      s += '<g transform="translate(160 40) scale(.78) translate(-150 -40)"><path d="M100 70 L 106 22 L 128 46 L 150 12 L 172 46 L 194 22 L 200 70 C 168 62 132 62 100 70z" fill="url(#au)" stroke="#e59a00" stroke-width="3" stroke-linejoin="round"/><circle cx="150" cy="50" r="8" fill="#ff4d7a"/></g>';
+    } else if (!o.glasses) {
+      s += '<path d="M98 106 C 140 92 192 92 226 104 L 224 120 C 192 110 140 110 100 122z" fill="' + st + '"/>' +
+        '<rect x="194" y="84" width="38" height="32" rx="13" fill="#ffffff"/><rect x="199" y="89" width="28" height="22" rx="9" fill="url(#gl)"/>';
+    }
+    s += '<ellipse cx="120" cy="96" rx="22" ry="9" fill="#ffffff" opacity=".2" transform="rotate(-40 120 96)"/>';
+    return s;
+  }
   function wingSvg(o) {
     var bk = o.back || '#2b3560';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="120" viewBox="0 0 60 120"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + shade(bk, 0.15) + '"/><stop offset="1" stop-color="' + shade(bk, -0.35) + '"/></linearGradient></defs>' +
@@ -127,6 +165,7 @@
   }
   P.frontSvg = function (o, a) { return wrap(o, wingsIn(o, a || 0) + frontBody(o), VB_W, VB_H, '0 0 ' + VB_W + ' ' + VB_H); };
   P.backSvg = function (o) { return wrap(o, backBody(o), VB_W, VB_H, '0 0 ' + VB_W + ' ' + VB_H); };
+  P.sideSvg = function (o) { return wrap(o, sideBody(o), VB_W, VB_H, '0 0 ' + VB_W + ' ' + VB_H); };
   P.frontBodySvg = function (o) { return wrap(o, frontBody(o), VB_W, VB_H, '0 0 ' + VB_W + ' ' + VB_H); };
   P.wingSvg = wingSvg;
   P.url = function (svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
@@ -134,7 +173,7 @@
   // 게임 화면용: 그림을 미리 캔버스에 그려 둔다(매 장면마다 SVG 를 다시 그리지 않게).
   // 다 되면 sp.ok = true
   P.sprite = function (o, px) {
-    var sp = { ok: false }, left = 3, k = px / VB_H;
+    var sp = { ok: false }, left = 4, k = px / VB_H;
     function bake(svg, w, h, key) {
       var img = new Image();
       img.onload = function () {
@@ -148,16 +187,19 @@
     bake(P.backSvg(o), VB_W, VB_H, 'back');
     bake(P.frontBodySvg(o), VB_W, VB_H, 'front');
     bake(wingSvg(o), 60, 120, 'wing');
+    bake(P.sideSvg(o), VB_W, VB_H, 'side');
     return sp;
   };
   // 펭귄 한 마리 그리기. x,y = 스키가 닿는 화면 점, s = 그림 1칸이 몇 화면점인지,
-  // rot = 기울기, fl·fr = 왼쪽·오른쪽 날개 든 각도, front = 앞모습, sx·sy = 늘이기
-  P.draw = function (ctx, sp, x, y, s, rot, fl, fr, front, sx, sy, alpha) {
+  // rot = 기울기, fl·fr = 왼쪽·오른쪽 날개 든 각도, view = 0 뒷모습·1 앞모습·2 옆(오른쪽 봄)·3 옆(왼쪽 봄), sx·sy = 늘이기
+  P.draw = function (ctx, sp, x, y, s, rot, fl, fr, view, sx, sy, alpha) {
     if (!sp.ok) return;
     var k = sp.k, F = P.FOOT;
     ctx.save();
     ctx.globalAlpha = alpha == null ? 1 : alpha;
-    ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s * (sx || 1), s * (sy || 1)); ctx.translate(-F[0], -F[1]);
+    ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s * (sx || 1) * (view === 3 ? -1 : 1), s * (sy || 1)); ctx.translate(-F[0], -F[1]);
+    if (view >= 2) { ctx.drawImage(sp.side, 0, 0, VB_W, VB_H); ctx.restore(); return; }
+    var front = view === 1;
     // 앞모습은 날개가 몸 뒤, 뒷모습은 날개가 몸 앞(옆구리에 붙어 보인다)
     if (!front) ctx.drawImage(sp.back, 0, 0, VB_W, VB_H);
     for (var i = 0; i < 2; i++) {
