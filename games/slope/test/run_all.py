@@ -18,7 +18,7 @@ def ok(c, m):
     print(("[OK]   " if c else "[FAIL] ") + m); bad += 0 if c else 1
 
 # 길 규칙: 안전한 칸은 언제나 밟을 수 있고(틈·장애물 없음, 틈 줄 제외), 줄마다 옆으로 한 칸까지만 옮긴다. 결승 앞 16줄은 장애물 없음.
-CHECK = """(c) => { SL.begin(c, true); var F = SL.FIN(); SL.genTo(F + 30); var rows = SL.rows(), errs = [], prev = null, blk = 0, wat = 0, jump = 0;
+CHECK = """([c, lv]) => { SL.setLv(lv); SL.begin(c, true); var F = SL.FIN(); SL.genTo(F + 30); var rows = SL.rows(), errs = [], prev = null, blk = 0, wat = 0, jump = 0;
   for (var i = 0; i < F + 20; i++) { var r = rows[i]; if (!r) { errs.push('missing ' + i); break; }
     if (!r.gap) { if (!r.t[r.sf]) errs.push('hole on safe ' + i); if (r.blk[r.sf]) errs.push('block on safe ' + i); }
     if (prev && !r.gap && !prev.gap) { var dx = Math.abs(SL.tileX(r, r.sf) - SL.tileX(prev, prev.sf)); if (dx > 2.1) errs.push('jump ' + i + ' ' + dx.toFixed(2)); }
@@ -38,8 +38,10 @@ with sync_playwright() as pw:
         cut = p.evaluate("""() => { var r = document.querySelector('#home .card').getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1; }""")
         ok(not cut, v + " home card fits")
         if v == "pc":
-            for c in range(5):
-                e = p.evaluate(CHECK, c); ok(not e["errs"], "course %d path rules %s (obstacles %d, water %d, ramps %d)" % (c + 1, e["errs"], e["blk"], e["wat"], e["ramps"]))
+            for lv in range(3):
+                for c in range(5):
+                    e = p.evaluate(CHECK, [c, lv]); ok(not e["errs"], "level %d course %d path rules %s (obstacles %d, water %d, ramps %d)" % (lv, c + 1, e["errs"], e["blk"], e["wat"], e["ramps"]))
+            p.evaluate("() => SL.setLv(0)")
             # 같은 코스는 언제나 같은 길
             same = p.evaluate("""() => { function sig() { SL.begin(2, true); SL.genTo(400); var r = SL.rows(), s = ''; for (var i = 0; i < 400; i++) s += r[i].n + r[i].t.join('') + r[i].blk.join('') + r[i].sf; return s; } return sig() === sig(); }""")
             ok(same, "course layout is the same every time")
@@ -53,13 +55,13 @@ with sync_playwright() as pw:
             print("       crash", res)
             ok(res["seen"] in ("crash", "fall") and res["after"] == "ready" and res["tries"] == 2 and res["time"] == 0 and res["z2"] < 10, "hit = back to start (countdown again)")
             # 자동 운전: 1코스부터 차례로 완주하면 다음 코스가 열린다
-            for c in range(5):
-                r = p.evaluate("""(c) => { SL.go(c); SL.auto = true; var st = SL.st, t = 0, bad = 0;
+            for lv, c in [(l, c) for l in range(3) for c in range(5)]:
+                r = p.evaluate("""([c, lv]) => { SL.save.lv = lv; SL.go(c); SL.auto = true; var st = SL.st, t = 0, bad = 0;
                     while (t < 200 && st.mode !== 'fin') { SL.step(1/120); t += 1/120; if (st.mode === 'crash' || st.mode === 'fall') { bad++; break; } }
-                    return { course: st.course, mode: st.mode, time: +st.time.toFixed(2), par: SL.parOf(c), bad: bad, best: SL.save.c[c].t, stars: SL.save.c[c].s }; }""", c)
+                    return { course: st.course, mode: st.mode, time: +st.time.toFixed(2), par: SL.parOf(c, lv), bad: bad, best: SL.save.c[lv][c].t, stars: SL.save.c[lv][c].s, top: Math.max.apply(null, SL.st.vz ? [SL.st.vz] : [0]) }; }""", [c, lv])
                 print("       auto", r)
-                ok(r["course"] == c and r["mode"] == "fin" and r["bad"] == 0 and r["time"] <= r["par"] and r["stars"] == 3, "course %d auto finish %.2fs <= par %.1f" % (c + 1, r["time"], r["par"]))
-            own = p.evaluate("() => SL.save.own.slice().sort()"); ok(own == [0, 1, 2, 3, 4, 5, 6], "all skins unlocked after 5 courses x 3 stars " + str(own))
+                ok(r["course"] == c and r["mode"] == "fin" and r["bad"] == 0 and r["time"] <= r["par"] and r["stars"] == 3, "level %d course %d auto finish %.2fs <= par %.1f" % (lv, c + 1, r["time"], r["par"]))
+            own = p.evaluate("() => SL.save.own.slice().sort()"); ok(own == [0, 1, 2, 3, 4, 5, 6], "all skins unlocked " + str(own))
             p.wait_for_timeout(2500); p.screenshot(path=os.path.join(SHOTS, "finish.png"))
             for c, zz in [(0, 200), (1, 500), (2, 700), (3, 900), (4, 1200)]:
                 p.evaluate("""([c, zz]) => { SL.go(c); SL.auto = true; var st = SL.st; while ((st.mode === 'ready' || st.z < zz) && st.mode !== 'fin') SL.step(1/120); }""", [c, zz])

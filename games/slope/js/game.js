@@ -23,9 +23,16 @@
     { name: '오로라 밤', emo: '🌌', th: 3, len: 2000, v: 27, hill: 1.25, d0: 0.5, d1: 0.8, seed: 4409, par: 0 },
     { name: '이글루 마을', emo: '🏠', th: 4, len: 2400, v: 28, hill: 1.3, d0: 0.6, d1: 1.0, seed: 5501, par: 0 }
   ];
-  var PAR = [43.5, 51.5, 59.5, 68, 83];   // ⭐3 기준(초). 자동 운전 완주 시간에 2% 정도 여유를 준 값
-  function parOf(c) { return PAR[c] || Math.round(CO[c].len / (CO[c].v + 3) * 10) / 10; }
-  function starsOf(c, t) { var p = parOf(c); return t <= p ? 3 : t <= p * 1.15 ? 2 : 1; }
+  // 난이도: sp = 빠르기 배수, ob = 장애물 더 촘촘히(어려움 값에 더한다)
+  var DIFF = [
+    { n: '쉬움', e: '🙂', sp: 1.0, ob: 0 },
+    { n: '보통', e: '😎', sp: 1.22, ob: 0.12 },
+    { n: '어려움', e: '🔥', sp: 1.45, ob: 0.22 }
+  ];
+  // ⭐3 기준(초) [난이도][코스]. 자동 운전 완주 시간에 2% 정도 여유를 준 값
+  var PAR = [[43.5, 51.5, 59.5, 68, 83], [34.5, 44.5, 47.5, 57.5, 64.5], [31, 33.5, 41, 47, 55.5]];
+  function parOf(c, lv) { return PAR[lv][c] || Math.round(CO[c].len / ((CO[c].v + 3) * DIFF[lv].sp) * 10) / 10; }
+  function starsOf(c, t, lv) { var p = parOf(c, lv); return t <= p ? 3 : t <= p * 1.15 ? 2 : 1; }
 
   // ---------- 펭귄 꾸미기 ----------
   // need.c = 그 코스를 완주하면 열림, need.s = 별 개수
@@ -43,22 +50,28 @@
   // v3 = 계곡판. 그 전 판(v2 펭귄판·구슬판)에서 넘어오면 꾸미기·소리만 가져오고 기록은 새로 시작한다.
   var KEY = 'mini-arcade:slope:save';
   function blankC() { return CO.map(function () { return { t: 0, s: 0 }; }); }
-  var save = { v: 3, skin: 0, own: [0], mute: false, runs: 0, sel: 0, c: blankC() }, old = null;
+  function blankAll() { return DIFF.map(blankC); }
+  var save = { v: 3, skin: 0, own: [0], mute: false, runs: 0, sel: 0, lv: 0, c: blankAll() }, old = null;
   try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (old && typeof old === 'object') {
     if (old.v === 3) { for (var sk in old) save[sk] = old[sk]; }
     else { save.mute = !!old.mute; save.runs = old.runs | 0; if (old.v === 2) { save.own = old.own; save.skin = old.skin | 0; } }
   }
   if (!Array.isArray(save.own)) save.own = [0];
-  if (!Array.isArray(save.c) || save.c.length !== CO.length) save.c = blankC();
+  // 기록은 [난이도][코스]. 난이도가 없던 판(코스 기록만)은 「쉬움」 기록으로 옮긴다.
+  if (Array.isArray(save.c) && save.c.length === CO.length && save.c[0] && !Array.isArray(save.c[0])) save.c = [save.c, blankC(), blankC()];
+  if (!Array.isArray(save.c) || save.c.length !== DIFF.length || !Array.isArray(save.c[0])) save.c = blankAll();
+  save.lv = clamp(save.lv | 0, 0, DIFF.length - 1);
+  var LV = save.lv;
   save.sel = clamp(save.sel | 0, 0, CO.length - 1);
   if (!(save.skin >= 0 && save.skin < SKINS.length)) save.skin = 0;
   function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
-  function totalStars() { var n = 0; save.c.forEach(function (c) { n += c.s | 0; }); return n; }
-  function isOpen(c) { return c === 0 || save.c[c - 1].t > 0; }
+  function totalStars() { var n = 0; save.c.forEach(function (a) { a.forEach(function (c) { n += c.s | 0; }); }); return n; }
+  function doneAny(c) { for (var l = 0; l < DIFF.length; l++) if (save.c[l][c].t > 0) return true; return false; }
+  function isOpen(c) { return c === 0 || doneAny(c - 1); }
   function skinOk(i) {
     var nd = SKINS[i].need;
-    return !nd || save.own.indexOf(i) >= 0 || (nd.c !== undefined ? save.c[nd.c].t > 0 : totalStars() >= nd.s);
+    return !nd || save.own.indexOf(i) >= 0 || (nd.c !== undefined ? doneAny(nd.c) : totalStars() >= nd.s);
   }
   if (!old || old.v !== 3) store();
   SL.save = save;
@@ -98,9 +111,9 @@
 
   // ---------- 길 만들기 ----------
   var rows = {}, gen, minRow = 0, CUR = CO[0], FIN = 500;
-  function diffAt(i) { return CUR.d0 + (CUR.d1 - CUR.d0) * clamp(i / FIN, 0, 1); }
+  function diffAt(i) { return Math.min(1.1, CUR.d0 + (CUR.d1 - CUR.d0) * clamp(i / FIN, 0, 1) + DIFF[LV].ob * clamp(i / 40, 0, 1)); }
   function resetGen(c) {
-    CUR = CO[c]; FIN = Math.round(CUR.len / RL); seedS = CUR.seed;
+    CUR = CO[c]; FIN = Math.round(CUR.len / RL); seedS = CUR.seed + LV * 7919;
     HA = CUR.hill; HP = [grnd(0, 6.28), grnd(0, 6.28), grnd(0, 6.28)];
     rows = {}; minRow = 0;
     gen = { i: 0, cx: 0, n: 5, nT: 5, safe: 2, pat: 'start', left: 22, ph: 0, amp: 0, sub: 0, hist: [2, 2, 2, 2], lastWalk: 0, gap: 0, side2: 1 };
@@ -132,7 +145,7 @@
   }
   // 안전한 칸을 옆으로 한 칸 옮긴다(5줄에 한 번까지). 최근 몇 줄의 안전한 칸은 hist 에 남아 그 자리도 비워 둔다.
   function walk(prob) {
-    if (gen.i - gen.lastWalk < 5 || gr() > prob) return;
+    if (gen.i - gen.lastWalk < Math.round(5 * DIFF[LV].sp) || gr() > prob) return;
     var to = gen.safe + (gr() < 0.5 ? -1 : 1);
     if (to < 0 || to > gen.n - 1) to = gen.safe * 2 - to;
     gen.safe = clamp(to, 0, gen.n - 1); gen.lastWalk = gen.i;
@@ -157,22 +170,23 @@
     if (p.indexOf('curve') === 0) { gen.ph++; gen.cx += gen.amp * Math.sin(gen.ph * Math.PI / 10); }
     var r = { i: i, cx: gen.cx, n: n, t: [], blk: [], th: CUR.th, sf: 0, deco: null, gap: false, hole: false, fin: i === FIN };
     for (k = 0; k < n; k++) { r.t.push(1); r.blk.push(0); }
-    var s = gen.sub, OB;
+    // 빠른 난이도일수록 장애물 줄 사이를 넓혀, 걸리는 「시간」 간격은 비슷하게 한다.
+    var s = gen.sub, OB, sp = DIFF[LV].sp, G6 = Math.round(6 * sp), G5 = Math.round(5 * sp);
     if (p === 'blocks' || p === 'curveblocks') {
-      OB = d < 0.45 ? 5 : 4;
+      OB = Math.round((d < 0.45 ? 5 : 4) * sp);
       if (s > 0) {
         if (s % OB === OB - 2) walk(0.6);
         if (s % OB === 0) for (k = 0; k < n; k++) if (!kept(k) && gr() < 0.32 + 0.33 * d) r.blk[k] = gri(1, 4);
       }
     } else if (p === 'gates' || p === 'curvegates') {
-      if (s > 0) { if (s % 6 === 3) walk(0.8); if (s % 6 === 0) for (k = 0; k < n; k++) if (!kept(k)) r.blk[k] = gri(1, 4); }
+      if (s > 0) { if (s % G6 === G6 - 3) walk(0.8); if (s % G6 === 0) for (k = 0; k < n; k++) if (!kept(k)) r.blk[k] = gri(1, 4); }
     } else if (p === 'stream' || p === 'curvestream') {
-      if (s % 5 === 2) walk(0.5);
+      if (s % G5 === 2) walk(0.5);
       for (k = 0; k < n; k++) if (kept(k)) r.t[k] = 3;
-      if (s > 0 && s % 5 === 0) for (k = 0; k < n; k++) if (!kept(k) && gr() < 0.2 + 0.25 * d) r.blk[k] = gri(1, 4);
+      if (s > 0 && s % G5 === 0) for (k = 0; k < n; k++) if (!kept(k) && gr() < 0.2 + 0.25 * d) r.blk[k] = gri(1, 4);
     } else if (p === 'river') {
       for (k = 0; k < n; k++) r.t[k] = 3;
-      if (d > 0.5 && s % 6 === 3) for (k = 0; k < n; k++) if (!kept(k) && gr() < 0.3) r.blk[k] = gri(1, 4);
+      if (d > 0.5 && s % G6 === 3) for (k = 0; k < n; k++) if (!kept(k) && gr() < 0.3) r.blk[k] = gri(1, 4);
     } else if (p === 'jump') {
       if (s === 0) for (k = 0; k < n; k++) r.t[k] = 2;
       else if (s <= gen.gap) { for (k = 0; k < n; k++) r.t[k] = 0; r.gap = true; }
@@ -180,7 +194,7 @@
     for (k = 0; k < n; k++) if (!r.t[k]) r.hole = true;
     r.sf = gen.safe;
     if (i % 2 === 0) { gen.side2 = -gen.side2; r.deco = { side: gen.side2, off: grnd(0.3, 13), kind: gri(0, 3), s: grnd(0.8, 1.5) }; }
-    gen.hist.push(gen.safe); if (gen.hist.length > 4) gen.hist.shift();
+    gen.hist.push(gen.safe); if (gen.hist.length > Math.round(4 * DIFF[LV].sp * DIFF[LV].sp)) gen.hist.shift();
     rows[i] = r; gen.i++; gen.left--; gen.sub++;
   }
   function genTo(i) { while (gen.i <= i) makeRow(); }
@@ -326,52 +340,99 @@
       }
     }
   }
-  // 스키 탄 펭귄(서 있는 모양). 앞이 +z, 발이 y=0. 날개는 따로 만들어 균형 잡듯 든다.
+  // 스키 탄 펭귄(서 있는 모양, 머리 큰 아기 펭귄). 앞이 +z, 발이 y=0. 날개는 따로 만들어 균형 잡듯 든다.
+  // 매끈하게 보이게: 동그라미 조각을 촘촘히(32) 하고, 캐릭터 전용 그림 방식(smooth)으로 그린다.
+  // 테두리(shell)는 큰 덩어리(몸·머리)만 둘러서, 눈·볼 같은 작은 조각 둘레가 지저분해지지 않게 한다.
+  var SEG = 32;
+  function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  // 색을 칠한 둥근 덩어리: 겹친 공의 경계가 톱니처럼 깨지지 않게, 흰 배·얼굴 무늬를 꼭짓점 색으로 칠한다.
+  // fn(x,y,z) 는 단위 방향을 받아 색을 돌려준다.
+  function ballF(mb, cx, cy, cz, rx, ry, rz, fn, n) {
+    var m = Math.max(4, Math.round(n * 0.6));
+    function P(i, j) {
+      var a = Math.PI * j / m, b = 2 * Math.PI * i / n, sa = Math.sin(a), x = sa * Math.cos(b), y = Math.cos(a), z = sa * Math.sin(b);
+      var nx = x / rx, ny = y / ry, nz = z / rz, l = Math.hypot(nx, ny, nz) || 1;
+      mb.v(cx + x * rx, cy + y * ry, cz + z * rz, nx / l, ny / l, nz / l, fn(x, y, z));
+    }
+    for (var j = 0; j < m; j++) for (var i = 0; i < n; i++) {
+      if (j > 0) { P(i, j); P(i + 1, j); P(i + 1, j + 1); }
+      if (j < m - 1) { P(i, j); P(i + 1, j + 1); P(i, j + 1); }
+    }
+  }
   function penguinMesh(o) {
-    var mb = new K.MB(), bk = o.back || '#2d3350', wh = '#ffffff', bc = o.beak || '#ff9f1c', ink = '#1c1c2a', ski = o.ski || '#ff4d5e';
-    // 스키 두 짝(앞이 살짝 들린다)
+    var mb = new K.MB(), sh = new K.MB(), bk = o.back || '#26304f', wh = '#ffffff', bc = o.beak || '#ffa62b', ink = '#141a2e', ski = o.ski || '#ff4d5e', cream = '#fff7ec';
+    // 스키: 길쭉한 둥근 판, 앞코가 살짝 들린다
     [1, -1].forEach(function (g) {
-      mb.box(g * 0.15, 0.03, 0.08, 0.13, 0.045, 1.25, ski, K.shade(ski, 1.1));
-      mb.ball(g * 0.15, 0.08, 0.72, 0.065, 0.06, 0.09, ski, 8);
-      mb.ball(g * 0.15, 0.09, 0.06, 0.1, 0.07, 0.15, bc, 8);   // 발
+      mb.ball(g * 0.15, 0.035, 0.08, 0.085, 0.028, 0.62, ski, 24);
+      mb.ball(g * 0.15, 0.065, 0.66, 0.07, 0.035, 0.09, K.shade(ski, 1.12), 16);
+      mb.ball(g * 0.15, 0.05, 0.1, 0.04, 0.012, 0.36, K.shade(ski, 1.25), 12);   // 윗면 반짝 줄
+      mb.ball(g * 0.14, 0.09, 0.1, 0.1, 0.06, 0.15, bc, 18);                     // 발
     });
-    mb.ball(0, 0.56, 0, 0.34, 0.45, 0.31, bk, 18);
-    mb.ball(0, 0.52, 0.08, 0.28, 0.39, 0.26, wh, 16);
-    mb.ball(0, 1.04, 0, 0.27, 0.25, 0.26, bk, 16);
-    mb.ball(0, 1.01, 0.09, 0.21, 0.19, 0.19, wh, 14);
-    if (o.yel) { mb.ball(0.2, 1.02, 0.1, 0.07, 0.11, 0.06, o.yel, 8); mb.ball(-0.2, 1.02, 0.1, 0.07, 0.11, 0.06, o.yel, 8); }
+    // 몸통(콩 모양) + 배
+    var BK = K.hex(bk), CR = K.hex(cream), WH = K.hex(wh), PK = K.hex('#ff9fb6'), gog = !o.hat && !o.crown && !o.glasses, STR = K.hex(ski);
+    ballF(mb, 0, 0.47, 0, 0.35, 0.4, 0.33, function (x, y, z) {
+      var e = (x / 0.72) * (x / 0.72) + ((y + 0.12) / 0.92) * ((y + 0.12) / 0.92);
+      return mixc(BK, CR, sstep(0.05, 0.3, z) * (1 - sstep(0.82, 1.0, e)));
+    }, 48);
+    sh.ball(0, 0.47, 0, 0.35, 0.4, 0.33, bk, 20);
+    // 머리(크게) + 하트 모양 얼굴
+    // 머리: 하트 모양 흰 얼굴과 분홍 볼을 머리 공에 바로 칠한다
+    ballF(mb, 0, 0.98, 0.01, 0.35, 0.32, 0.33, function (x, y, z) {
+      var d1 = Math.hypot(x - 0.3, y + 0.02) / 0.38, d2 = Math.hypot(x + 0.3, y + 0.02) / 0.38, d3 = Math.hypot(x, (y + 0.3) / 1.1) / 0.42;
+      var f = (1 - sstep(0.9, 1.0, Math.min(d1, d2, d3))) * sstep(0.12, 0.28, z);
+      var c = mixc(BK, WH, f);
+      var bl = 1 - sstep(0.7, 1.0, Math.min(Math.hypot(x - 0.55, y + 0.22), Math.hypot(x + 0.55, y + 0.22)) / 0.17);
+      c = mixc(c, PK, bl * f * 0.85);
+      if (gog) c = mixc(c, STR, sstep(0.36, 0.42, y) * (1 - sstep(0.58, 0.64, y)));   // 고글 끈
+      return c;
+    }, 48);
+    sh.ball(0, 0.98, 0.01, 0.35, 0.32, 0.33, bk, 20);
+    if (o.yel) { mb.ball(0.27, 0.98, 0.1, 0.07, 0.12, 0.07, o.yel, 16); mb.ball(-0.27, 0.98, 0.1, 0.07, 0.12, 0.07, o.yel, 16); }
+    // 눈: 크고 동그랗게, 반짝이 두 개
     if (o.glasses) {
-      mb.ball(0.095, 1.08, 0.26, 0.085, 0.065, 0.03, ink, 10); mb.ball(-0.095, 1.08, 0.26, 0.085, 0.065, 0.03, ink, 10);
-      mb.box(0, 1.1, 0.27, 0.08, 0.025, 0.02, ink);
+      [1, -1].forEach(function (g) {
+        mb.ball(g * 0.11, 1.0, 0.31, 0.1, 0.075, 0.035, ink, 20);
+        mb.ball(g * 0.08, 1.03, 0.34, 0.03, 0.018, 0.01, '#9fd8ff', 10);
+      });
+      mb.ball(0, 1.02, 0.33, 0.05, 0.018, 0.015, ink, 10);
     } else {
       [1, -1].forEach(function (g) {
-        mb.ball(g * 0.09, 1.08, 0.24, 0.062, 0.07, 0.04, wh, 10);
-        mb.ball(g * 0.09, 1.075, 0.275, 0.037, 0.043, 0.02, ink, 8);
-        mb.ball(g * 0.08, 1.095, 0.29, 0.013, 0.013, 0.01, wh, 5);
+        mb.ball(g * 0.105, 1.0, 0.3, 0.068, 0.085, 0.045, ink, 22);
+        mb.ball(g * 0.105 - 0.022, 1.03, 0.338, 0.026, 0.028, 0.012, wh, 12);
+        mb.ball(g * 0.105 + 0.022, 0.975, 0.338, 0.012, 0.012, 0.008, wh, 8);
       });
     }
-    mb.ball(0.16, 0.97, 0.2, 0.045, 0.03, 0.025, '#ffa3b8', 6); mb.ball(-0.16, 0.97, 0.2, 0.045, 0.03, 0.025, '#ffa3b8', 6);
-    mb.cyl(0, 0.99, 0.34, 0.07, 0, 0.16, bc, 8, 'z');
+    // 볼 · 부리(작고 동그란 코)
+    mb.ball(0, 0.925, 0.35, 0.075, 0.045, 0.06, bc, 18);
+    mb.ball(0, 0.94, 0.385, 0.03, 0.012, 0.015, K.shade(bc, 1.25), 8);
     if (o.scarf) {
-      mb.cyl(0, 0.78, 0, 0.29, 0.29, 0.12, o.scarf, 14);
-      mb.box(0.1, 0.8, -0.42, 0.11, 0.04, 0.42, o.scarf);              // 뒤로 날리는 끝
-      mb.box(0.1, 0.8, -0.66, 0.13, 0.045, 0.06, K.shade(o.scarf, 0.8));
+      mb.cyl(0, 0.68, 0, 0.32, 0.31, 0.11, o.scarf, SEG);
+      mb.ball(0.13, 0.7, -0.36, 0.075, 0.03, 0.2, o.scarf, 16);                   // 뒤로 날리는 끝
+      mb.ball(0.13, 0.7, -0.55, 0.085, 0.033, 0.05, K.shade(o.scarf, 0.82), 12);
     }
     if (o.hat) {
-      mb.ball(0, 1.19, -0.01, 0.255, 0.16, 0.25, o.hat, 14);
-      mb.cyl(0, 1.12, -0.01, 0.27, 0.27, 0.07, o.pom || '#ffffff', 14);
-      mb.ball(0, 1.37, -0.02, 0.08, 0.08, 0.08, o.pom || '#ffffff', 8);
+      mb.ball(0, 1.17, -0.01, 0.34, 0.2, 0.33, o.hat, SEG);
+      mb.cyl(0, 1.1, -0.01, 0.35, 0.35, 0.08, o.pom || '#ffffff', SEG);
+      mb.ball(0, 1.4, -0.02, 0.085, 0.085, 0.085, o.pom || '#ffffff', 18);
+    } else if (o.crown) {
+      mb.cyl(0, 1.25, 0, 0.16, 0.18, 0.12, '#ffd23f', 20);
+      for (var j = 0; j < 5; j++) { var a = j * Math.PI * 2 / 5; mb.ball(Math.cos(a) * 0.16, 1.39, Math.sin(a) * 0.16, 0.035, 0.05, 0.035, '#ffd23f', 12); }
+      mb.ball(0, 1.31, 0.18, 0.04, 0.04, 0.02, '#ff4d6d', 12);
+    } else if (!o.glasses) {
+      // 이마 위 스키 고글(이 게임의 표시)
+      var gc = o.gog || '#7fdcff';
+      [1, -1].forEach(function (g) {
+        mb.ball(g * 0.12, 1.16, 0.25, 0.1, 0.075, 0.07, '#ffffff', 22);
+        mb.ball(g * 0.12, 1.16, 0.29, 0.08, 0.058, 0.05, gc, 22);
+        mb.ball(g * 0.12 - 0.03, 1.18, 0.335, 0.025, 0.013, 0.008, '#ffffff', 8);
+      });
     }
-    if (o.crown) {
-      mb.cyl(0, 1.25, 0, 0.15, 0.17, 0.12, '#ffd23f', 10);
-      for (var j = 0; j < 5; j++) { var a = j * Math.PI * 2 / 5; mb.ball(Math.cos(a) * 0.15, 1.39, Math.sin(a) * 0.15, 0.035, 0.05, 0.035, '#ffd23f', 6); }
-      mb.ball(0, 1.31, 0.17, 0.04, 0.04, 0.02, '#ff4d6d', 6);
-    }
-    return G.mesh(mb);
+    return { body: G.mesh(mb), shell: G.mesh(sh) };
   }
   function flipperMesh(o, g) {
     var mb = new K.MB();
-    mb.ball(g * 0.06, -0.2, 0, 0.07, 0.25, 0.13, o.back || '#2d3350', 10);
+    mb.ball(g * 0.05, -0.19, 0, 0.07, 0.24, 0.13, o.back || '#26304f', 22);
     return G.mesh(mb);
   }
   // 장애물 1 얼음덩이 · 2 눈사람 · 3 고드름 · 4 바위 (앞이 -z, 플레이어 쪽)
@@ -405,7 +466,7 @@
   }
   function makeMeshes() {
     meshes.blk = obstacleMeshes();
-    peng = SKINS.map(function (s) { return { body: penguinMesh(s.o), fl: flipperMesh(s.o, 1), fr: flipperMesh(s.o, -1) }; });
+    peng = SKINS.map(function (s) { var m = penguinMesh(s.o); return { body: m.body, shell: m.shell, fl: flipperMesh(s.o, 1), fr: flipperMesh(s.o, -1) }; });
   }
   function clearChunks() { for (var c in chunks) G.free(chunks[c]); chunks = {}; }
 
@@ -446,7 +507,7 @@
     genTo(AHEAD + CH * 2);
     var r = rows[2];
     st.course = c; st.demo = !!demo; st.mode = demo ? 'demo' : 'ready'; st.cd = demo ? 0 : quick ? 1.2 : 2.4;
-    st.x = tileX(r, r.sf); st.z = 2 * RL + 1; st.y = floorY(st.z) + R; st.vx = 0; st.vy = 0; st.vz = demo ? CUR.v * 0.8 : 0;
+    st.x = tileX(r, r.sf); st.z = 2 * RL + 1; st.y = floorY(st.z) + R; st.vx = 0; st.vy = 0; st.vz = demo ? CUR.v * DIFF[LV].sp * 0.8 : 0;
     st.t = 0; st.time = 0; st.shake = 0; st.ground = true; st.endT = 0; st.spin = 0; st.steer = 0; st.splashed = false; st.water = false; st.tumble = 0;
     camX = st.x; camY = floorY(st.z) + 3.2; camA = 0;
     applyTheme(CUR.th, true);
@@ -464,7 +525,10 @@
   }
   // 자동 운전: 조금 앞 줄의 안전한 칸을 따라간다.
   function autoSteer() {
-    var r = rows[rowOf(st.z + Math.max(2, st.vz * 0.22))] || rows[rowOf(st.z)];
+    // 가장 가까운 장애물 줄을 찾아 그 줄의 안전한 칸으로 미리 옮긴다. 없으면 조금 앞 줄의 안전한 칸.
+    var r0 = rowOf(st.z), far = r0 + Math.ceil(st.vz * 0.55 / RL) + 1, r = null;
+    for (var i = r0; i <= far; i++) { var q = rows[i]; if (!q) break; if (q.blk.some(function (v) { return v; })) { if (Math.abs(i * RL + RL / 2 - st.z) > 0.2) { r = q; break; } } }
+    if (!r) r = rows[rowOf(st.z + Math.max(2, st.vz * 0.22))] || rows[r0];
     if (!r) return 0;
     var tx = tileX(r, r.sf);
     return clamp((st.x - tx) * 1.5 + st.vx * 0.22, -1, 1);
@@ -488,15 +552,15 @@
   // 결승 통과
   function finish() {
     st.mode = 'fin'; st.endT = 1.8;
-    var c = st.course, t = Math.round(st.time * 100) / 100, sc = save.c[c], first = !sc.t, rec = !sc.t || t < sc.t;
-    var stars = starsOf(c, t), newSkins = [];
-    var had = SKINS.map(function (s, i) { return skinOk(i); });
+    var c = st.course, t = Math.round(st.time * 100) / 100, sc = save.c[LV][c], first = !sc.t, rec = !sc.t || t < sc.t;
+    var stars = starsOf(c, t, LV), newSkins = [];
+    var had = SKINS.map(function (s, i) { return skinOk(i); }), opened = isOpen(c + 1) || c + 1 >= CO.length;
     if (rec) sc.t = t;
     if (stars > (sc.s | 0)) sc.s = stars;
     SKINS.forEach(function (s, i) { if (!had[i] && skinOk(i)) { save.own.push(i); newSkins.push(s.n); } });
     save.runs++; store();
     if (window.Net && Net.ok && Net.score) { try { Net.score('valley', totalStars()); } catch (e) {} }
-    st.rec = { c: c, t: t, rec: rec, first: first, stars: stars, newSkins: newSkins, open: first && c + 1 < CO.length };
+    st.rec = { c: c, lv: LV, t: t, rec: rec, first: first, stars: stars, newSkins: newSkins, open: !opened };
     burst(st.x, st.y + 2, st.z + 2, 40, [1, 0.85, 0.3], 6, 1.0);
     burst(st.x, st.y + 2, st.z + 2, 30, [1, 0.45, 0.6], 6, 1.0);
     snd(523, 0.15, 'triangle', 0.14); setTimeout(function () { snd(659, 0.15, 'triangle', 0.14); }, 130); setTimeout(function () { snd(784, 0.15, 'triangle', 0.14); }, 260); setTimeout(function () { snd(1047, 0.4, 'triangle', 0.14); }, 390);
@@ -513,7 +577,7 @@
     if (st.shake > 0) st.shake -= dt;
     if (st.mode === 'ready') {
       st.cd -= dt;
-      if (st.cd <= 0) { st.mode = 'play'; st.time = 0; st.vz = CUR.v * 0.55; snd(1047, 0.35, 'square', 0.07); squeak(); }
+      if (st.cd <= 0) { st.mode = 'play'; st.time = 0; st.vz = CUR.v * DIFF[LV].sp * 0.55; snd(1047, 0.35, 'square', 0.07); squeak(); }
       return;
     }
     if (st.mode === 'crash') {
@@ -545,12 +609,13 @@
     var sup0 = support(st.x, st.z), onW = st.ground && sup0 && sup0.t === 3;
     if (onW && !st.water) { snd(420, 0.3, 'sawtooth', 0.04, 900); burst(st.x, st.y - 0.2, st.z, 10, [0.6, 0.9, 1], 3, 0.4, false); }
     st.water = onW;
-    var tv = st.mode === 'fin' ? 5 : clamp(CUR.v - 22 * hillD(st.z) + (onW ? 9 : 0), 12, 46);
+    var SP = DIFF[LV].sp, SQ = Math.pow(SP, 0.7);
+    var tv = st.mode === 'fin' ? 5 : clamp(CUR.v - 22 * hillD(st.z) + (onW ? 9 : 0), 12, 46) * SP;
     if (st.ground) st.vz += (tv - st.vz) * Math.min(1, dt * (onW ? 2.2 : st.mode === 'fin' ? 1.5 : 0.9));
     var ctl = st.ground ? 1 : 0.55;
-    st.vx += -steer * 62 * ctl * dt;
+    st.vx += -steer * 62 * SQ * ctl * dt;
     st.vx *= Math.exp(-(st.ground ? 5 : 1.4) * dt);
-    st.vx = clamp(st.vx, -12, 12);
+    st.vx = clamp(st.vx, -12 * SQ, 12 * SQ);
     st.x += st.vx * dt; st.z += st.vz * dt;
     if (st.spin > 0) st.spin -= dt;
     // 언덕 꼭대기: 땅이 중력보다 빨리 꺾여 내려가면 붕 뜬다.
@@ -624,9 +689,9 @@
   function arrows() { var s = inputSteer(); arEl[0].className = s < 0 ? 'on' : ''; arEl[1].className = s > 0 ? 'on' : ''; }
 
   // ---------- 화면 ----------
-  var vp = new Float32Array(16), proj = new Float32Array(16), view = new Float32Array(16), wm = new Float32Array(16), lm = new Float32Array(16), fm = new Float32Array(16), cam = {};
+  var vp = new Float32Array(16), proj = new Float32Array(16), view = new Float32Array(16), wm = new Float32Array(16), lm = new Float32Array(16), fm = new Float32Array(16), fm2 = new Float32Array(16), cam = {};
   var env = { vp: vp, light: LIGHT, amb: 0.62, dif: 0.5, fogC: [1, 1, 1], fog: [85, 165] };
-  var OUT = { out: 0.03, flat: true, tint: [0.16, 0.2, 0.34] };
+  var OUT = { out: 0.022, flat: true, tint: [0.1, 0.12, 0.24] };
   var camX = 0, camY = 0, camA = 0, fogT = [1, 1, 1], alphaB = null, addB = null, paused = false, fov = 1;
   function applyTheme(th, now) {
     var t = TH[th];
@@ -641,10 +706,14 @@
   }
   function drawOut(m, mat, o) { var gl = G.gl; gl.depthMask(false); G.draw(m, mat, OUT); gl.depthMask(true); G.draw(m, mat, o); }
   // 펭귄 하나 그리기(몸 + 날개 둘). flap: 날개 든 각도.
+  var SM = { smooth: true };
   function drawPeng(pm, mat, flapL, flapR) {
-    drawOut(pm.body, mat);
-    M.trs(lm, 0.3, 0.76, 0, 0, 0, flapL); M.mul(fm, mat, lm); drawOut(pm.fl, fm);
-    M.trs(lm, -0.3, 0.76, 0, 0, 0, -flapR); M.mul(fm, mat, lm); drawOut(pm.fr, fm);
+    var gl = G.gl;
+    gl.depthMask(false); G.draw(pm.shell, mat, OUT);
+    M.trs(lm, 0.32, 0.66, 0, 0, 0, flapL); M.mul(fm, mat, lm); G.draw(pm.fl, fm, OUT);
+    M.trs(lm, -0.32, 0.66, 0, 0, 0, -flapR); M.mul(fm2, mat, lm); G.draw(pm.fr, fm2, OUT);
+    gl.depthMask(true);
+    G.draw(pm.body, mat, SM); G.draw(pm.fl, fm, SM); G.draw(pm.fr, fm2, SM);
   }
   function render(fdt) {
     var gl = G.gl, w = cv.width, h = cv.height, asp = w / h, i;
@@ -665,6 +734,7 @@
     M.look(view, ex, ey, ez, camX * 0.85 + st.x * 0.15, floorY(st.z + 11) + 0.6, st.z + 11, cam);
     M.mul(vp, proj, view);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    env.eye = [ex, ey, ez];
     G.begin(env);
     // 길 덩어리
     var r0 = rowOf(st.z), c0 = Math.floor((r0 - 6) / CH), c1 = Math.floor((r0 + AHEAD) / CH);
@@ -727,7 +797,7 @@
     gl.viewport(0, 0, size, size); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, size, size);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
     var p = M.persp(new Float32Array(16), 0.62, 1, 0.1, 50), v = M.look(new Float32Array(16), 0, 1.55, -3.3, 0, 0.66, 0), m = new Float32Array(16);
-    G.begin({ vp: M.mul(new Float32Array(16), p, v), light: [-0.3, 0.85, -0.45], amb: 0.62, dif: 0.55, fogC: [1, 1, 1], fog: [900, 1000] });
+    G.begin({ vp: M.mul(new Float32Array(16), p, v), light: [-0.3, 0.85, -0.45], amb: 0.62, dif: 0.55, fogC: [1, 1, 1], fog: [900, 1000], eye: [0, 1.55, -3.3] });
     M.trs(m, 0, 0, 0, Math.PI + 0.45, 0, 0, 1.05);
     var o = OUT; OUT = { out: 0.02, flat: true, tint: o.tint };
     drawPeng(peng[i], m, 0.55, 0.55);
@@ -744,8 +814,8 @@
   var SCR = ['home', 'skins', 'help', 'pause', 'over', 'nogl'];
   function show(id) { SCR.forEach(function (s) { $(s).classList.toggle('hide', s !== id); }); $('hud').classList.toggle('hide', !(st.mode !== 'demo' || id === 'pause')); }
   function hudCourse() {
-    var c = st.course, sc = save.c[c];
-    $('ctag').textContent = (c + 1) + '코스 ' + CO[c].emo;
+    var c = st.course, sc = save.c[LV][c];
+    $('ctag').textContent = (c + 1) + '코스 ' + DIFF[LV].e + ' ' + DIFF[LV].n;
     $('bestTag').textContent = (sc.t ? '최고 ' + fmt(sc.t) : '첫 도전') + (st.tries > 1 ? ' · ' + st.tries + '번째' : '');
   }
   var lastCd = -1, lastTime = '', lastProg = -1;
@@ -768,7 +838,7 @@
   function courseList() {
     var box = $('courses'); box.innerHTML = '';
     CO.forEach(function (co, i) {
-      var open = isOpen(i), sc = save.c[i], b = document.createElement('button');
+      var open = isOpen(i), sc = save.c[save.lv][i], b = document.createElement('button');
       b.type = 'button';
       b.className = 'co' + (i === save.sel ? ' on' : '') + (open ? '' : ' lock');
       b.innerHTML = '<b>' + (open ? co.emo : '🔒') + '</b><span>' + (i + 1) + '코스</span><small>' + (open ? (sc.t ? starStr(sc.s) : '새 코스') : '잠김') + '</small>';
@@ -781,7 +851,8 @@
     });
   }
   function homeInfo() {
-    var c = save.sel, sc = save.c[c];
+    var c = save.sel, sc = save.c[save.lv][c];
+    lvList();
     $('selName').textContent = (c + 1) + '코스 ' + CO[c].name + ' · ' + CO[c].len + 'm' + (sc.t ? ' · 최고 ' + fmt(sc.t) : '');
     $('starN').textContent = totalStars();
     $('bSnd').textContent = save.mute ? '🔇' : '🔊';
@@ -789,8 +860,20 @@
     if (thumbs[save.skin]) $('pv').innerHTML = '<img alt="" src="' + thumbs[save.skin] + '">';
     courseList();
   }
+  // 난이도 고르기 단추
+  function lvList() {
+    var box = $('lvs'); box.innerHTML = '';
+    DIFF.forEach(function (d, i) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'lv' + (i === save.lv ? ' on' : '');
+      b.innerHTML = d.e + ' ' + d.n;
+      b.addEventListener('click', function () { unlock(); save.lv = LV = i; store(); squeak(); homeInfo(); begin(save.sel, true, false); });
+      box.appendChild(b);
+    });
+  }
   function go(c) {
     if (typeof c !== 'number') c = save.sel;
+    LV = save.lv;
     if (!isOpen(c)) c = 0;
     save.sel = c; store();
     unlock(); st.tries = 1; begin(c, false); paused = false; show(null);
@@ -798,7 +881,7 @@
     var ar = document.querySelector('.arrows'); ar.classList.remove('fade'); setTimeout(function () { ar.classList.add('fade'); }, 4500);
   }
   SL.go = go;
-  function toHome() { begin(save.sel, true); paused = false; homeInfo(); show('home'); }
+  function toHome() { LV = save.lv; begin(save.sel, true); paused = false; homeInfo(); show('home'); }
   function pause(on) {
     if (on && !playing()) return;
     paused = on; keys = {}; ptrs = {}; arrows();
@@ -809,8 +892,8 @@
     $('overTitle').textContent = R2.rec && !R2.first ? '🎉 새 기록!' : '🏁 완주!';
     $('overTime').textContent = fmtK(R2.t);
     $('overStars').textContent = starStr(R2.stars);
-    var lines = [(c + 1) + '코스 ' + CO[c].name + ' · 최고 ' + fmt(save.c[c].t)];
-    if (R2.stars < 3) lines.push('⭐3개는 ' + fmtK(parOf(c)) + ' 안에!');
+    var lines = [(c + 1) + '코스 ' + CO[c].name + ' · ' + DIFF[R2.lv].e + ' ' + DIFF[R2.lv].n + ' · 최고 ' + fmt(save.c[R2.lv][c].t)];
+    if (R2.stars < 3) lines.push('⭐3개는 ' + fmtK(parOf(c, R2.lv)) + ' 안에!');
     if (R2.open) lines.push('🔓 ' + (c + 2) + '코스가 열렸어요!');
     R2.newSkins.forEach(function (n) { lines.push('🎁 「' + n + '」 펭귄을 얻었어요!'); });
     $('overInfo').textContent = lines.join('\n');
@@ -875,7 +958,7 @@
   SL.genTo = function (i) { genTo(i); };
   SL.gen = function () { return gen; };
   SL.FIN = function () { return FIN; };
-  SL.thumbs = thumbs; SL.CO = CO; SL.PAR = PAR; SL.parOf = parOf; SL.fmt = fmt;
+  SL.thumbs = thumbs; SL.CO = CO; SL.PAR = PAR; SL.DIFF = DIFF; SL.setLv = function (l) { save.lv = LV = l; }; SL.parOf = parOf; SL.fmt = fmt;
   SL.SKINS = SKINS; SL.TH = TH; SL.support = support; SL.rowOf = rowOf; SL.tileX = tileX; SL.floorY = floorY;
   boot();
 })();

@@ -20,7 +20,7 @@
     { id: 'valley', name: '펭귄 미끄럼', emoji: '🐧', unit: '별', read: function () {
       var s = json('mini-arcade:slope:save'), n = 0, any = false;
       if (!s || s.v !== 3 || !Array.isArray(s.c)) return null;
-      s.c.forEach(function (c) { if (c && c.t > 0) { any = true; n += c.s | 0; } });
+      (Array.isArray(s.c[0]) ? s.c : [s.c]).forEach(function (a) { a.forEach(function (c) { if (c && c.t > 0) { any = true; n += c.s | 0; } }); });
       return any ? n : null;
     } },
     { id: 'bubble', name: '방울 슈팅', emoji: '🐱', unit: '점', read: kit('bubble') },

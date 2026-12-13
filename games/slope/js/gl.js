@@ -147,6 +147,13 @@
     'void main(){vec4 w=uM*vec4(aP+aN*uOut,1.);float nl=dot(aN,aN);vec3 n=normalize(mat3(uM)*aN+vec3(0.,1e-6,0.));float d=dot(n,uL)*.5+.5;' +
     'float l=nl<.01?uLit.z:uLit.x*.84+uLit.y*.8*d*d+max(n.y,0.)*.05;vC=aC*uTint*l+uAdd;gl_Position=uVP*w;vF=clamp((gl_Position.w-uFog.x)/(uFog.y-uFog.x),0.,1.)*uLit.w;}';
   var FS = 'precision mediump float;uniform vec3 uFogC;uniform float uA;varying vec3 vC;varying float vF;void main(){gl_FragColor=vec4(mix(vC,uFogC,vF),uA);}';
+  // 캐릭터용 매끈한 그림: 빛을 점마다(픽셀마다) 계산해 각진 면이 안 보이게 하고, 부드러운 2단 그늘 + 테두리 빛 + 반짝이를 더한다.
+  var SVS = 'attribute vec3 aP,aN,aC;uniform mat4 uVP,uM;uniform vec3 uE;varying vec3 vC,vN,vW;varying float vF;uniform vec2 uFog;uniform float uFw;' +
+    'void main(){vec4 w=uM*vec4(aP,1.);vN=mat3(uM)*aN;vW=normalize(uE-w.xyz);vC=aC;gl_Position=uVP*w;vF=clamp((gl_Position.w-uFog.x)/(uFog.y-uFog.x),0.,1.)*uFw;}';
+  var SFS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform vec3 uL,uFogC,uTint,uAdd;uniform vec4 uLit;uniform float uA;varying vec3 vC,vN,vW;varying float vF;' +
+    'void main(){vec3 n=normalize(vN+vec3(0.,1e-5,0.));vec3 v=normalize(vW);float d=dot(n,uL)*.5+.5;float b=smoothstep(.38,.62,d);' +
+    'float l=uLit.x*.82+uLit.y*(.5+.62*b);float rim=pow(1.-max(dot(n,v),0.),2.6)*.32;vec3 h=normalize(uL+v);float sp=pow(max(dot(n,h),0.),40.)*.32*b;' +
+    'vec3 c=vC*uTint*l+vec3(rim*.75+sp)+uAdd;gl_FragColor=vec4(mix(c,uFogC,vF),uA);}';
   var PVS = 'attribute vec3 aP;attribute vec2 aU;attribute vec4 aC;uniform mat4 uVP;varying vec2 vU;varying vec4 vC;void main(){vU=aU;vC=aC;gl_Position=uVP*vec4(aP,1.);}';
   var PFS = 'precision mediump float;varying vec2 vU;varying vec4 vC;void main(){float d=length(vU);float a=smoothstep(1.,.55,d)*vC.a;if(a<.004)discard;gl_FragColor=vec4(vC.rgb,a);}';
 
@@ -175,6 +182,7 @@
     G.main = prog(gl, VS, FS, ['aP', 'aN', 'aC']);
     G.part = prog(gl, PVS, PFS, ['aP', 'aU', 'aC']);
     G.texp = prog(gl, TVS, TFS, ['aP', 'aN', 'aU']);
+    G.smp = prog(gl, SVS, SFS, ['aP', 'aN', 'aC']);
     G.pbuf = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
     G.ok = true; G.cur = null;
@@ -230,6 +238,18 @@
     if (!m || !m.n) return;
     if (m.t) { drawT(m, mat, o || G.NO); return; }
     var gl = G.gl, u = G.main.u, e = G.env; o = o || G.NO;
+    if (o.smooth) {
+      var q = G.smp.u; gl.useProgram(G.smp.p);
+      gl.uniformMatrix4fv(q.uVP, false, e.vp); gl.uniform3fv(q.uL, e.light); gl.uniform3fv(q.uE, e.eye || [0, 5, -10]); gl.uniform3fv(q.uFogC, e.fogC); gl.uniform2fv(q.uFog, e.fog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
+      gl.uniformMatrix4fv(q.uM, false, mat || ID);
+      gl.uniform3fv(q.uTint, o.tint || G.W3); gl.uniform3fv(q.uAdd, o.add || G.Z3);
+      gl.uniform4f(q.uLit, e.amb, e.dif, 1, 1); gl.uniform1f(q.uFw, o.nofog ? 0 : 1); gl.uniform1f(q.uA, o.alpha === undefined ? 1 : o.alpha);
+      gl.drawArrays(gl.TRIANGLES, 0, m.n);
+      gl.useProgram(G.main.p);
+      return;
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
     gl.uniformMatrix4fv(u.uM, false, mat || ID);
