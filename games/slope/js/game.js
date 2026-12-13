@@ -9,7 +9,7 @@
   'use strict';
   var K = window.K, M = K.M, G = K.G;
   var SL = window.SL = {};
-  var cv = document.getElementById('cv');
+  var cv = document.getElementById('cv'), pc = document.getElementById('pc'), pctx = pc.getContext('2d');
   function $(id) { return document.getElementById(id); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -203,7 +203,9 @@
   function edgeR(r) { return tileX(r, 0) - TW / 2; }         // -x 쪽(화면 오른쪽) 끝
 
   // ---------- 그림 조각 ----------
-  var chunks = {}, meshes = {}, peng = [];
+  var chunks = {}, meshes = {}, spr = [];
+  // 펭귄 그림(뒷모습·앞모습·날개)은 필요할 때 한 번 굽는다
+  function sprOf(i) { return spr[i] || (spr[i] = PENG.sprite(SKINS[i].o, 440)); }
   // 계곡 벽 단면(길 끝 x 에서 바깥으로): 눈 둑 → 바위 절벽 두 층 → 눈 처마 → 산비탈 → 높은 산비탈
   var NP = 8;
   function wallProf(x, y, g, h, u) {
@@ -340,101 +342,6 @@
       }
     }
   }
-  // 스키 탄 펭귄(서 있는 모양, 머리 큰 아기 펭귄). 앞이 +z, 발이 y=0. 날개는 따로 만들어 균형 잡듯 든다.
-  // 매끈하게 보이게: 동그라미 조각을 촘촘히(32) 하고, 캐릭터 전용 그림 방식(smooth)으로 그린다.
-  // 테두리(shell)는 큰 덩어리(몸·머리)만 둘러서, 눈·볼 같은 작은 조각 둘레가 지저분해지지 않게 한다.
-  var SEG = 32;
-  function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-  function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  // 색을 칠한 둥근 덩어리: 겹친 공의 경계가 톱니처럼 깨지지 않게, 흰 배·얼굴 무늬를 꼭짓점 색으로 칠한다.
-  // fn(x,y,z) 는 단위 방향을 받아 색을 돌려준다.
-  function ballF(mb, cx, cy, cz, rx, ry, rz, fn, n) {
-    var m = Math.max(4, Math.round(n * 0.6));
-    function P(i, j) {
-      var a = Math.PI * j / m, b = 2 * Math.PI * i / n, sa = Math.sin(a), x = sa * Math.cos(b), y = Math.cos(a), z = sa * Math.sin(b);
-      var nx = x / rx, ny = y / ry, nz = z / rz, l = Math.hypot(nx, ny, nz) || 1;
-      mb.v(cx + x * rx, cy + y * ry, cz + z * rz, nx / l, ny / l, nz / l, fn(x, y, z));
-    }
-    for (var j = 0; j < m; j++) for (var i = 0; i < n; i++) {
-      if (j > 0) { P(i, j); P(i + 1, j); P(i + 1, j + 1); }
-      if (j < m - 1) { P(i, j); P(i + 1, j + 1); P(i, j + 1); }
-    }
-  }
-  function penguinMesh(o) {
-    var mb = new K.MB(), sh = new K.MB(), bk = o.back || '#26304f', wh = '#ffffff', bc = o.beak || '#ffa62b', ink = '#141a2e', ski = o.ski || '#ff4d5e', cream = '#fff7ec';
-    // 스키: 길쭉한 둥근 판, 앞코가 살짝 들린다
-    [1, -1].forEach(function (g) {
-      mb.ball(g * 0.15, 0.035, 0.08, 0.085, 0.028, 0.62, ski, 24);
-      mb.ball(g * 0.15, 0.065, 0.66, 0.07, 0.035, 0.09, K.shade(ski, 1.12), 16);
-      mb.ball(g * 0.15, 0.05, 0.1, 0.04, 0.012, 0.36, K.shade(ski, 1.25), 12);   // 윗면 반짝 줄
-      mb.ball(g * 0.14, 0.09, 0.1, 0.1, 0.06, 0.15, bc, 18);                     // 발
-    });
-    // 몸통(콩 모양) + 배
-    var BK = K.hex(bk), CR = K.hex(cream), WH = K.hex(wh), PK = K.hex('#ff9fb6'), gog = !o.hat && !o.crown && !o.glasses, STR = K.hex(ski);
-    ballF(mb, 0, 0.47, 0, 0.35, 0.4, 0.33, function (x, y, z) {
-      var e = (x / 0.72) * (x / 0.72) + ((y + 0.12) / 0.92) * ((y + 0.12) / 0.92);
-      return mixc(BK, CR, sstep(0.05, 0.3, z) * (1 - sstep(0.82, 1.0, e)));
-    }, 48);
-    sh.ball(0, 0.47, 0, 0.35, 0.4, 0.33, bk, 20);
-    // 머리(크게) + 하트 모양 얼굴
-    // 머리: 하트 모양 흰 얼굴과 분홍 볼을 머리 공에 바로 칠한다
-    ballF(mb, 0, 0.98, 0.01, 0.35, 0.32, 0.33, function (x, y, z) {
-      var d1 = Math.hypot(x - 0.3, y + 0.02) / 0.38, d2 = Math.hypot(x + 0.3, y + 0.02) / 0.38, d3 = Math.hypot(x, (y + 0.3) / 1.1) / 0.42;
-      var f = (1 - sstep(0.9, 1.0, Math.min(d1, d2, d3))) * sstep(0.12, 0.28, z);
-      var c = mixc(BK, WH, f);
-      var bl = 1 - sstep(0.7, 1.0, Math.min(Math.hypot(x - 0.55, y + 0.22), Math.hypot(x + 0.55, y + 0.22)) / 0.17);
-      c = mixc(c, PK, bl * f * 0.85);
-      if (gog) c = mixc(c, STR, sstep(0.36, 0.42, y) * (1 - sstep(0.58, 0.64, y)));   // 고글 끈
-      return c;
-    }, 48);
-    sh.ball(0, 0.98, 0.01, 0.35, 0.32, 0.33, bk, 20);
-    if (o.yel) { mb.ball(0.27, 0.98, 0.1, 0.07, 0.12, 0.07, o.yel, 16); mb.ball(-0.27, 0.98, 0.1, 0.07, 0.12, 0.07, o.yel, 16); }
-    // 눈: 크고 동그랗게, 반짝이 두 개
-    if (o.glasses) {
-      [1, -1].forEach(function (g) {
-        mb.ball(g * 0.11, 1.0, 0.31, 0.1, 0.075, 0.035, ink, 20);
-        mb.ball(g * 0.08, 1.03, 0.34, 0.03, 0.018, 0.01, '#9fd8ff', 10);
-      });
-      mb.ball(0, 1.02, 0.33, 0.05, 0.018, 0.015, ink, 10);
-    } else {
-      [1, -1].forEach(function (g) {
-        mb.ball(g * 0.105, 1.0, 0.3, 0.068, 0.085, 0.045, ink, 22);
-        mb.ball(g * 0.105 - 0.022, 1.03, 0.338, 0.026, 0.028, 0.012, wh, 12);
-        mb.ball(g * 0.105 + 0.022, 0.975, 0.338, 0.012, 0.012, 0.008, wh, 8);
-      });
-    }
-    // 볼 · 부리(작고 동그란 코)
-    mb.ball(0, 0.925, 0.35, 0.075, 0.045, 0.06, bc, 18);
-    mb.ball(0, 0.94, 0.385, 0.03, 0.012, 0.015, K.shade(bc, 1.25), 8);
-    if (o.scarf) {
-      mb.cyl(0, 0.68, 0, 0.32, 0.31, 0.11, o.scarf, SEG);
-      mb.ball(0.13, 0.7, -0.36, 0.075, 0.03, 0.2, o.scarf, 16);                   // 뒤로 날리는 끝
-      mb.ball(0.13, 0.7, -0.55, 0.085, 0.033, 0.05, K.shade(o.scarf, 0.82), 12);
-    }
-    if (o.hat) {
-      mb.ball(0, 1.17, -0.01, 0.34, 0.2, 0.33, o.hat, SEG);
-      mb.cyl(0, 1.1, -0.01, 0.35, 0.35, 0.08, o.pom || '#ffffff', SEG);
-      mb.ball(0, 1.4, -0.02, 0.085, 0.085, 0.085, o.pom || '#ffffff', 18);
-    } else if (o.crown) {
-      mb.cyl(0, 1.25, 0, 0.16, 0.18, 0.12, '#ffd23f', 20);
-      for (var j = 0; j < 5; j++) { var a = j * Math.PI * 2 / 5; mb.ball(Math.cos(a) * 0.16, 1.39, Math.sin(a) * 0.16, 0.035, 0.05, 0.035, '#ffd23f', 12); }
-      mb.ball(0, 1.31, 0.18, 0.04, 0.04, 0.02, '#ff4d6d', 12);
-    } else if (!o.glasses) {
-      // 이마 위 스키 고글(이 게임의 표시)
-      var gc = o.gog || '#7fdcff';
-      [1, -1].forEach(function (g) {
-        mb.ball(g * 0.12, 1.16, 0.25, 0.1, 0.075, 0.07, '#ffffff', 22);
-        mb.ball(g * 0.12, 1.16, 0.29, 0.08, 0.058, 0.05, gc, 22);
-        mb.ball(g * 0.12 - 0.03, 1.18, 0.335, 0.025, 0.013, 0.008, '#ffffff', 8);
-      });
-    }
-    return { body: G.mesh(mb), shell: G.mesh(sh) };
-  }
-  function flipperMesh(o, g) {
-    var mb = new K.MB();
-    mb.ball(g * 0.05, -0.19, 0, 0.07, 0.24, 0.13, o.back || '#26304f', 22);
-    return G.mesh(mb);
-  }
   // 장애물 1 얼음덩이 · 2 눈사람 · 3 고드름 · 4 바위 (앞이 -z, 플레이어 쪽)
   function obstacleMeshes() {
     var a = new K.MB();
@@ -466,7 +373,6 @@
   }
   function makeMeshes() {
     meshes.blk = obstacleMeshes();
-    peng = SKINS.map(function (s) { var m = penguinMesh(s.o); return { body: m.body, shell: m.shell, fl: flipperMesh(s.o, 1), fr: flipperMesh(s.o, -1) }; });
   }
   function clearChunks() { for (var c in chunks) G.free(chunks[c]); chunks = {}; }
 
@@ -689,9 +595,8 @@
   function arrows() { var s = inputSteer(); arEl[0].className = s < 0 ? 'on' : ''; arEl[1].className = s > 0 ? 'on' : ''; }
 
   // ---------- 화면 ----------
-  var vp = new Float32Array(16), proj = new Float32Array(16), view = new Float32Array(16), wm = new Float32Array(16), lm = new Float32Array(16), fm = new Float32Array(16), fm2 = new Float32Array(16), cam = {};
+  var vp = new Float32Array(16), proj = new Float32Array(16), view = new Float32Array(16), wm = new Float32Array(16), cam = {};
   var env = { vp: vp, light: LIGHT, amb: 0.62, dif: 0.5, fogC: [1, 1, 1], fog: [85, 165] };
-  var OUT = { out: 0.022, flat: true, tint: [0.1, 0.12, 0.24] };
   var camX = 0, camY = 0, camA = 0, fogT = [1, 1, 1], alphaB = null, addB = null, paused = false, fov = 1;
   function applyTheme(th, now) {
     var t = TH[th];
@@ -703,17 +608,7 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
     if (w * h * dpr * dpr > 2.4e6) dpr = Math.sqrt(2.4e6 / (w * h));
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  }
-  function drawOut(m, mat, o) { var gl = G.gl; gl.depthMask(false); G.draw(m, mat, OUT); gl.depthMask(true); G.draw(m, mat, o); }
-  // 펭귄 하나 그리기(몸 + 날개 둘). flap: 날개 든 각도.
-  var SM = { smooth: true };
-  function drawPeng(pm, mat, flapL, flapR) {
-    var gl = G.gl;
-    gl.depthMask(false); G.draw(pm.shell, mat, OUT);
-    M.trs(lm, 0.32, 0.66, 0, 0, 0, flapL); M.mul(fm, mat, lm); G.draw(pm.fl, fm, OUT);
-    M.trs(lm, -0.32, 0.66, 0, 0, 0, -flapR); M.mul(fm2, mat, lm); G.draw(pm.fr, fm2, OUT);
-    gl.depthMask(true);
-    G.draw(pm.body, mat, SM); G.draw(pm.fl, fm, SM); G.draw(pm.fr, fm2, SM);
+    pc.width = cv.width; pc.height = cv.height;
   }
   function render(fdt) {
     var gl = G.gl, w = cv.width, h = cv.height, asp = w / h, i;
@@ -725,13 +620,15 @@
     var slb = (floorY(st.z - 8) - fz) / 8, aim = clamp((Math.atan(slb) - Math.atan(S)) * 0.6, 0, 0.45);
     camA += (aim - camA) * 0.08;
     var ez = st.z - (back * Math.cos(camA) - upY * Math.sin(camA));
-    var wantY = Math.max(fz + back * Math.sin(camA) + upY * Math.cos(camA), floorY(ez) + 1.3);
-    camY += (wantY - camY) * 0.18;
+    // 높이 뜨면 카메라도 같이 올라가 펭귄이 화면 위로 벗어나지 않게 한다
+    var fzc = Math.max(fz, st.y - R - 1.2);
+    var wantY = Math.max(fzc + back * Math.sin(camA) + upY * Math.cos(camA), floorY(ez) + 1.3);
+    camY += (wantY - camY) * 0.18; if (Math.abs(wantY - camY) > 6) camY = wantY;   // 순간이동(다시 시작 등) 뒤에는 바로 따라간다
     var ex = camX + rnd(-sh, sh), ey = camY + rnd(-sh, sh);
     var ft = (tall ? 1.12 : 0.95) + clamp((st.vz - 20) * 0.006, 0, 0.12);
     fov += (ft - fov) * 0.08;
     M.persp(proj, fov, asp, 0.1, 230);
-    M.look(view, ex, ey, ez, camX * 0.85 + st.x * 0.15, floorY(st.z + 15) + 0.5, st.z + 15, cam);
+    M.look(view, ex, ey, ez, camX * 0.85 + st.x * 0.15, Math.max(floorY(st.z + 15) + 0.5, st.y - R - 1.5), st.z + 15, cam);
     M.mul(vp, proj, view);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     env.eye = [ex, ey, ez];
@@ -750,22 +647,22 @@
       var zc = i * RL + RL / 2, fy = floorY(zc), glow = TH[r.th].glow;
       for (var k = 0; k < r.n; k++) if (r.blk[k]) { M.trs(wm, tileX(r, k), fy, zc, (i * 3 + k) % 2 ? 0.3 : -0.2, 0, 0, 1); G.draw(meshes.blk[r.blk[k] - 1], wm, glow ? { add: [0.05, 0.12, 0.2] } : G.NO); }
     }
-    // 펭귄
+    // 펭귄: 3D 위에 2D 그림으로 얹는다(아래 drawPengSprite). 여기서는 자세만 정한다.
     var sunk = st.mode === 'fall' && st.splashed && st.endT < 0.55;
+    pose.on = !sunk;
     if (!sunk) {
-      var pm = peng[save.skin] || peng[0];
-      var yaw = clamp(Math.atan2(st.vx, Math.max(4, st.vz)) * 0.9, -0.6, 0.6) + (st.spin > 0 ? Math.PI * 2 * (1 - st.spin / AIR) : 0);
-      var pitch = st.ground ? Math.atan(-slopeY(st.z)) + 0.08 : clamp(Math.atan2(-st.vy, Math.max(4, st.vz)) * 0.8, -0.3, 0.8);
-      var roll = clamp(-st.vx * 0.05, -0.5, 0.5);
-      if (st.mode === 'crash') { roll = st.tumble * 11; pitch = st.tumble * 5; }
-      if (st.mode === 'ready') { pitch = Math.atan(-slopeY(st.z)); roll = Math.sin(tt * 6) * 0.05; }
-      M.trs(wm, st.x, st.y - R, st.z, yaw, pitch, roll, 0.78);
       var air = !st.ground && st.mode !== 'crash';
-      var fb = air ? 0.9 + Math.sin(tt * 26) * 0.4 : 0.35 + Math.sin(tt * 7) * 0.08;
+      var fb = air ? 0.9 + Math.sin(tt * 26) * 0.4 : 0.1 + Math.sin(tt * 7) * 0.06;
+      pose.rot = clamp(-st.vx * 0.045, -0.42, 0.42);
       // 꺾는 쪽 반대 날개를 들어 균형을 잡는다
-      var fl = fb + (st.steer > 0 ? 0.5 : 0), fr = fb + (st.steer < 0 ? 0.5 : 0);
-      if (st.mode === 'fin') fl = fr = 1.6 + Math.sin(tt * 12) * 0.4;   // 만세!
-      drawPeng(pm, wm, fl, fr);
+      pose.fl = fb + (st.steer < 0 ? 0.55 : 0); pose.fr = fb + (st.steer > 0 ? 0.55 : 0);
+      pose.sx = 1; pose.sy = air ? 1.05 : 1 + Math.sin(tt * 14) * 0.018; pose.front = false; pose.a = 1;
+      if (st.spin > 0 && st.mode === 'play') { var sa = Math.cos(Math.PI * 2 * (1 - st.spin / AIR)); pose.sx = Math.abs(sa) < 0.15 ? 0.15 : Math.abs(sa); pose.front = sa < 0; }   // 점프대에서 한 바퀴
+      if (st.mode === 'crash') { pose.rot = st.tumble * 11; pose.fl = pose.fr = 1.2; }
+      if (st.mode === 'ready') { pose.rot = Math.sin(tt * 6) * 0.05; pose.fl = pose.fr = 0.15; }
+      if (st.mode === 'fin') { pose.front = true; pose.rot = Math.sin(tt * 5) * 0.06; pose.fl = pose.fr = 1.9 + Math.sin(tt * 12) * 0.45; }   // 만세!
+      if (st.mode === 'fall') pose.a = clamp(1 - (floorY(st.z) - (st.y - R)) * 0.9, 0, 1);   // 틈에 빠지면 사라진다
+      pose.x = st.x; pose.y = st.y - R; pose.z = st.z;
     }
     // 그림자·입자
     if (!alphaB) { alphaB = new G.Batch(); addB = new G.Batch(); }
@@ -789,22 +686,21 @@
       B.quad(p.x, p.y, p.z, cam.rx * s2, cam.ry * s2, cam.rz * s2, cam.ux * s2, cam.uy * s2, cam.uz * s2, p.c[0], p.c[1], p.c[2], f * (p.add ? 0.9 : 0.85));
     }
     G.flush(alphaB, vp, false); G.flush(addB, vp, true);
+    drawPengSprite(w, h);
   }
-
-  // 펭귄 사진(고르는 창·첫 화면에 쓴다). 얼굴이 보이게 비스듬히 앞에서 찍는다.
-  function thumb(i, size) {
-    var gl = G.gl, h = cv.height; size = Math.min(size, cv.width, h);
-    gl.viewport(0, 0, size, size); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, size, size);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
-    var p = M.persp(new Float32Array(16), 0.62, 1, 0.1, 50), v = M.look(new Float32Array(16), 0, 1.55, -3.3, 0, 0.66, 0), m = new Float32Array(16);
-    G.begin({ vp: M.mul(new Float32Array(16), p, v), light: [-0.3, 0.85, -0.45], amb: 0.62, dif: 0.55, fogC: [1, 1, 1], fog: [900, 1000], eye: [0, 1.55, -3.3] });
-    M.trs(m, 0, 0, 0, Math.PI + 0.45, 0, 0, 1.05);
-    var o = OUT; OUT = { out: 0.02, flat: true, tint: o.tint };
-    drawPeng(peng[i], m, 0.55, 0.55);
-    OUT = o;
-    var c2 = document.createElement('canvas'); c2.width = c2.height = size;
-    c2.getContext('2d').drawImage(cv, 0, h - size, size, size, 0, 0, size, size);
-    return c2.toDataURL();
+  // 펭귄 2D 그림을 화면 점으로 옮겨 그린다. 키 1.2m 짜리 그림.
+  var pose = { on: false }, pp0 = [0, 0, 1], pp1 = [0, 0, 1];
+  function project(x, y, z, w, h, o) {
+    var m = vp, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15];
+    o[0] = (X / W * 0.5 + 0.5) * w; o[1] = (0.5 - Y / W * 0.5) * h; o[2] = W; return o;
+  }
+  function drawPengSprite(w, h) {
+    pctx.clearRect(0, 0, w, h);
+    if (!pose.on || pose.a <= 0) return;
+    project(pose.x, pose.y, pose.z, w, h, pp0); project(pose.x, pose.y + 1, pose.z, w, h, pp1);
+    if (pp0[2] < 0.3) return;
+    var U = Math.abs(pp0[1] - pp1[1]), sc = U * 1.2 / PENG.H;
+    PENG.draw(pctx, sprOf(save.skin), pp0[0], pp0[1], sc, pose.rot, pose.fl, pose.fr, pose.front, pose.sx, pose.sy, pose.a);
   }
 
   // ---------- 창 ----------
@@ -949,7 +845,8 @@
     if (!G.init(cv)) { show('nogl'); return; }
     window.addEventListener('resize', resize);
     makeMeshes();
-    for (var i = 0; i < SKINS.length; i++) thumbs[i] = thumb(i, 300);
+    for (var i = 0; i < SKINS.length; i++) thumbs[i] = PENG.url(PENG.frontSvg(SKINS[i].o, 0.15));
+    sprOf(save.skin);
     begin(save.sel, true); homeInfo(); show('home');
     requestAnimationFrame(frame);
     SL.ready = true;
