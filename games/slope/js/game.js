@@ -720,7 +720,7 @@
     for (i = 0; i < 3; i++) env.fogC[i] += (fogT[i] - env.fogC[i]) * 0.05;
     camX += (st.x - camX) * 0.12;
     var fz = floorY(st.z), sh = st.shake > 0 ? st.shake * 0.5 : 0, tall = asp < 0.8;
-    var back = tall ? 7.4 : 6.6, upY = tall ? 3.9 : 3.3;
+    var back = tall ? 7.0 : 6.4, upY = tall ? 4.4 : 3.7;
     // 가파른 내리막에서는 카메라를 비탈을 따라 기울여(앞으로 당기고 위로) 펭귄이 작아지지 않게 한다.
     var slb = (floorY(st.z - 8) - fz) / 8, aim = clamp((Math.atan(slb) - Math.atan(S)) * 0.6, 0, 0.45);
     camA += (aim - camA) * 0.08;
@@ -731,7 +731,7 @@
     var ft = (tall ? 1.12 : 0.95) + clamp((st.vz - 20) * 0.006, 0, 0.12);
     fov += (ft - fov) * 0.08;
     M.persp(proj, fov, asp, 0.1, 230);
-    M.look(view, ex, ey, ez, camX * 0.85 + st.x * 0.15, floorY(st.z + 11) + 0.6, st.z + 11, cam);
+    M.look(view, ex, ey, ez, camX * 0.85 + st.x * 0.15, floorY(st.z + 15) + 0.5, st.z + 15, cam);
     M.mul(vp, proj, view);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     env.eye = [ex, ey, ez];
@@ -759,7 +759,7 @@
       var roll = clamp(-st.vx * 0.05, -0.5, 0.5);
       if (st.mode === 'crash') { roll = st.tumble * 11; pitch = st.tumble * 5; }
       if (st.mode === 'ready') { pitch = Math.atan(-slopeY(st.z)); roll = Math.sin(tt * 6) * 0.05; }
-      M.trs(wm, st.x, st.y - R, st.z, yaw, pitch, roll, 1.05);
+      M.trs(wm, st.x, st.y - R, st.z, yaw, pitch, roll, 0.78);
       var air = !st.ground && st.mode !== 'crash';
       var fb = air ? 0.9 + Math.sin(tt * 26) * 0.4 : 0.35 + Math.sin(tt * 7) * 0.08;
       // 꺾는 쪽 반대 날개를 들어 균형을 잡는다
