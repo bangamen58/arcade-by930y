@@ -11,6 +11,7 @@
   var SL = window.SL = {};
   var cv = document.getElementById('cv'), pc = document.getElementById('pc'), pctx = pc.getContext('2d');
   function $(id) { return document.getElementById(id); }
+  var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
@@ -605,8 +606,9 @@
     if (now) env.fogC = fogT.slice();
   }
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
-    if (w * h * dpr * dpr > 2.4e6) dpr = Math.sqrt(2.4e6 / (w * h));
+    // 폰은 그래픽 힘이 약해 화면 점 수를 조금 줄인다(입체 화면이 버거워 꺼지는 것을 막는다)
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight, cap = TOUCH ? 1.6e6 : 2.4e6;
+    if (w * h * dpr * dpr > cap) dpr = Math.sqrt(cap / (w * h));
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     pc.width = cv.width; pc.height = cv.height;
   }
@@ -841,9 +843,20 @@
     }
     render(dt);
   }
+  // 폰에서 다른 앱을 쓰다 돌아오면 입체 화면이 꺼져 있는 경우가 있다. 그대로 두면 멈춘 화면이 되므로 새로 연다.
+  function glWatch(canvas) {
+    var lostAt = 0;
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lostAt = Date.now(); });
+    canvas.addEventListener('webglcontextrestored', function () { location.reload(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      setTimeout(function () { var gl = K.G.gl; if (lostAt || (gl && gl.isContextLost && gl.isContextLost())) location.reload(); }, 800);
+    });
+  }
   function boot() {
     resize();
     if (!G.init(cv)) { show('nogl'); return; }
+    glWatch(cv);
     window.addEventListener('resize', resize);
     makeMeshes();
     for (var i = 0; i < SKINS.length; i++) thumbs[i] = PENG.url(PENG.frontSvg(SKINS[i].o, 0.15));

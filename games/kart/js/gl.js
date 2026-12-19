@@ -168,15 +168,23 @@
   }
 
   G.init = function (canvas) {
-    var o = { alpha: true, antialias: true, depth: true, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
-    var gl = canvas.getContext('webgl', o) || canvas.getContext('experimental-webgl', o);
-    if (!gl) return false;
+    // 폰에 따라 고급 옵션(계단 없애기·고성능)으로는 안 켜지는 경우가 있어, 안 되면 가벼운 옵션으로 다시 켠다.
+    var opts = [
+      { alpha: true, antialias: true, depth: true, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' },
+      { alpha: true, antialias: false, depth: true, premultipliedAlpha: false, preserveDrawingBuffer: false }
+    ], gl = null;
+    for (var k = 0; k < opts.length && !gl; k++) {
+      try { gl = canvas.getContext('webgl', opts[k]) || canvas.getContext('experimental-webgl', opts[k]); } catch (e) { gl = null; }
+    }
+    if (!gl || (gl.isContextLost && gl.isContextLost())) return false;
     G.gl = gl; G.canvas = canvas;
-    G.main = prog(gl, VS, FS, ['aP', 'aN', 'aC']);
-    G.part = prog(gl, PVS, PFS, ['aP', 'aU', 'aC']);
-    G.texp = prog(gl, TVS, TFS, ['aP', 'aN', 'aU']);
-    G.pbuf = gl.createBuffer();
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    try {
+      G.main = prog(gl, VS, FS, ['aP', 'aN', 'aC']);
+      G.part = prog(gl, PVS, PFS, ['aP', 'aU', 'aC']);
+      G.texp = prog(gl, TVS, TFS, ['aP', 'aN', 'aU']);
+      G.pbuf = gl.createBuffer();
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    } catch (e) { G.err = String(e && e.message || e); return false; }
     G.ok = true; G.cur = null;
     return true;
   };

@@ -7,9 +7,20 @@
   K.debug = K.debug || { speed: 1, autoDrive: false, noIntro: false };
   K.perf = { sim: 0, draw: 0, frame: 0, n: 0, simMax: 0, drawMax: 0 };
 
+  // 폰에서 다른 앱을 쓰다 돌아오면 입체 화면이 꺼져 있는 경우가 있다. 그대로 두면 멈춘 화면이 되므로 새로 연다.
+  function glWatch(canvas) {
+    var lostAt = 0;
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lostAt = Date.now(); });
+    canvas.addEventListener('webglcontextrestored', function () { location.reload(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      setTimeout(function () { var gl = K.G.gl; if (lostAt || (gl && gl.isContextLost && gl.isContextLost())) location.reload(); }, 800);
+    });
+  }
+  var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   function resize() {
     var w = window.innerWidth, h = window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
-    while (w * h * d * d > 2600000 && d > 1) d -= 0.25; // 아주 큰 화면에선 조금 덜 촘촘하게(빠르기 우선)
+    while (w * h * d * d > (TOUCH ? 1700000 : 2600000) && d > 1) d -= 0.25;   // 폰은 조금 덜 촘촘하게(입체 화면이 버거워 꺼지는 것을 막는다) // 아주 큰 화면에선 조금 덜 촘촘하게(빠르기 우선)
     var nw = Math.round(w * d), nh = Math.round(h * d);
     if (nw !== cw || nh !== ch) { cw = cv.width = nw; ch = cv.height = nh; dpr = d; }
   }
@@ -93,8 +104,7 @@
     ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { A.unlock(); }, { passive: true }); });
     K.initUI();
     window.addEventListener('resize', resize);
-    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
-    cv.addEventListener('webglcontextrestored', function () { location.reload(); });
+    glWatch(cv);
     t0 = performance.now();
     requestAnimationFrame(frame);
   }
